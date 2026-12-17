@@ -1,0 +1,6 @@
+-r development.txt
+
+# Additional testing tools
+pytest-xdist==3.6.1
+responses==0.25.3
+time-machine==2.15.0

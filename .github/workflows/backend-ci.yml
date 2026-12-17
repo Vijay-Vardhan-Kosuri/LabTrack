@@ -1,0 +1,136 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'backend/**'
+
+env:
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: labtrack_test
+          MYSQL_USER: labtrack_user
+          MYSQL_PASSWORD: testpassword
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements/testing.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config default-libmysqlclient-dev gcc \
+            libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 libffi-dev libcairo2
+
+      - name: Install Python dependencies
+        working-directory: backend
+        run: pip install -r requirements/testing.txt
+
+      - name: Create test .env
+        working-directory: backend
+        run: |
+          cat > .env << 'EOF'
+          DJANGO_SECRET_KEY=ci-test-secret-key-for-ci-testing-only
+          DJANGO_DEBUG=False
+          DB_NAME=labtrack_test
+          DB_USER=labtrack_user
+          DB_PASSWORD=testpassword
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          REDIS_URL=redis://127.0.0.1:6379/0
+          CELERY_BROKER_URL=redis://127.0.0.1:6379/1
+          CELERY_RESULT_BACKEND=redis://127.0.0.1:6379/2
+          EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend
+          REPORT_SIGNING_KEY=test-signing-key
+          SMS_PROVIDER=
+          TWILIO_ACCOUNT_SID=
+          TWILIO_AUTH_TOKEN=
+          TWILIO_FROM_NUMBER=
+          RATE_LIMIT_LOGIN_ATTEMPTS=5
+          RATE_LIMIT_LOGIN_WINDOW_SECONDS=300
+          EOF
+
+      - name: Run migrations
+        working-directory: backend
+        run: python manage.py migrate --settings=config.settings.testing
+
+      - name: Run tests with coverage
+        working-directory: backend
+        run: |
+          pytest tests/ \
+            --cov=apps \
+            --cov-report=xml \
+            --cov-report=term-missing \
+            --cov-fail-under=70 \
+            -v
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          file: backend/coverage.xml
+          flags: backend
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install linting tools
+        run: pip install flake8 black isort
+      - name: Run flake8
+        working-directory: backend
+        run: flake8 apps/ config/ --max-line-length=120 --exclude=migrations
+      - name: Check black formatting
+        working-directory: backend
+        run: black --check apps/ config/ --line-length=120
+      - name: Check isort
+        working-directory: backend
+        run: isort --check-only apps/ config/

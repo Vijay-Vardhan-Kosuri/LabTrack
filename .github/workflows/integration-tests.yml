@@ -1,0 +1,98 @@
+name: Integration Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *'
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: labtrack_test
+          MYSQL_USER: labtrack_user
+          MYSQL_PASSWORD: testpassword
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config default-libmysqlclient-dev gcc \
+            libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 libffi-dev libcairo2
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements/testing.txt') }}
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -r requirements/testing.txt
+
+      - name: Create test .env
+        working-directory: backend
+        run: |
+          cat > .env << 'EOF'
+          DJANGO_SECRET_KEY=ci-integration-test-secret-key-only
+          DJANGO_DEBUG=False
+          DB_NAME=labtrack_test
+          DB_USER=labtrack_user
+          DB_PASSWORD=testpassword
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          REDIS_URL=redis://127.0.0.1:6379/0
+          CELERY_BROKER_URL=redis://127.0.0.1:6379/1
+          CELERY_RESULT_BACKEND=redis://127.0.0.1:6379/2
+          REPORT_SIGNING_KEY=test-signing-key
+          EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend
+          EOF
+
+      - name: Run migrations
+        working-directory: backend
+        run: python manage.py migrate --settings=config.settings.testing
+
+      - name: Run integration tests
+        working-directory: backend
+        run: pytest tests/integration/ -v --tb=short --timeout=120
+
+      - name: Run API tests
+        working-directory: backend
+        run: pytest tests/api/ -v --tb=short
+
+      - name: Run security tests
+        working-directory: backend
+        run: pytest tests/security/ -v --tb=short
