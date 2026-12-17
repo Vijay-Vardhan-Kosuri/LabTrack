@@ -2,9 +2,12 @@
 LabTrack Reports Models
 Diagnostic reports generated from approved test results.
 """
+
 import uuid
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
@@ -26,22 +29,12 @@ class DiagnosticReport(UUIDTimestampedModel):
     ]
 
     report_number = models.CharField(max_length=50, unique=True, db_index=True)
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="reports"
-    )
-    patient = models.ForeignKey(
-        "patients.Patient", on_delete=models.PROTECT, related_name="reports"
-    )
-    test_order = models.ForeignKey(
-        "test_catalog.TestOrder", on_delete=models.PROTECT, related_name="reports"
-    )
-    results = models.ManyToManyField(
-        "results.TestResult", through="ReportResult", related_name="diagnostic_reports"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="reports")
+    patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="reports")
+    test_order = models.ForeignKey("test_catalog.TestOrder", on_delete=models.PROTECT, related_name="reports")
+    results = models.ManyToManyField("results.TestResult", through="ReportResult", related_name="diagnostic_reports")
 
-    status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, default=STATUS_DRAFT, db_index=True
-    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_DRAFT, db_index=True)
 
     generated_by = models.ForeignKey(
         "accounts.User",
@@ -94,6 +87,7 @@ class DiagnosticReport(UUIDTimestampedModel):
     @staticmethod
     def generate_verification_code():
         import secrets
+
         return secrets.token_urlsafe(32)
 
 
@@ -101,9 +95,7 @@ class ReportResult(UUIDTimestampedModel):
     """Junction model linking a DiagnosticReport to a TestResult with display ordering."""
 
     report = models.ForeignKey(DiagnosticReport, on_delete=models.CASCADE, related_name="report_results")
-    result = models.ForeignKey(
-        "results.TestResult", on_delete=models.PROTECT, related_name="report_results"
-    )
+    result = models.ForeignKey("results.TestResult", on_delete=models.PROTECT, related_name="report_results")
     display_order = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -123,13 +115,9 @@ class ReportApproval(UUIDTimestampedModel):
         (ACTION_REJECTED, "Rejected"),
     ]
 
-    report = models.ForeignKey(
-        DiagnosticReport, on_delete=models.CASCADE, related_name="approvals"
-    )
+    report = models.ForeignKey(DiagnosticReport, on_delete=models.CASCADE, related_name="approvals")
     action = models.CharField(max_length=15, choices=ACTION_CHOICES)
-    performed_by = models.ForeignKey(
-        "accounts.User", on_delete=models.PROTECT, related_name="report_approvals"
-    )
+    performed_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="report_approvals")
     comments = models.TextField(blank=True)
     performed_at = models.DateTimeField(default=timezone.now)
 

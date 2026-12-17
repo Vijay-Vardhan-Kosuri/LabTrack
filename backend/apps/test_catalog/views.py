@@ -1,25 +1,31 @@
 """
 LabTrack Test Catalog and Test Order Views
 """
-import logging
-from django.utils import timezone
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import (
-    TestCategory, DiagnosticTest, ReferenceRange, TestPackage,
-    TestPackageItem, TestOrder, TestOrderItem
-)
+import logging
+
+from django.utils import timezone
+
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.core.permissions import IsLabAdmin, IsLabStaff, IsReceptionist
+
+from .models import DiagnosticTest, ReferenceRange, TestCategory, TestOrder, TestPackage
 from .serializers import (
-    TestCategorySerializer, DiagnosticTestSerializer, DiagnosticTestListSerializer,
-    ReferenceRangeSerializer, TestPackageSerializer,
-    TestOrderCreateSerializer, TestOrderSerializer, TestOrderListSerializer
+    DiagnosticTestListSerializer,
+    DiagnosticTestSerializer,
+    ReferenceRangeSerializer,
+    TestCategorySerializer,
+    TestOrderCreateSerializer,
+    TestOrderListSerializer,
+    TestOrderSerializer,
+    TestPackageSerializer,
 )
-from apps.core.permissions import IsReceptionist, IsLabAdmin, IsSuperAdmin, IsLabStaff
 
 logger = logging.getLogger("apps.test_catalog")
 
@@ -39,6 +45,7 @@ class TestCategoryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return TestCategory.objects.all()
         lab_ids = user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
@@ -64,6 +71,7 @@ class DiagnosticTestViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return DiagnosticTest.objects.all().select_related("category", "laboratory")
         lab_ids = user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
@@ -96,6 +104,7 @@ class TestPackageViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return TestPackage.objects.all().prefetch_related("package_items__test")
         lab_ids = user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
@@ -128,6 +137,7 @@ class TestOrderViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return TestOrder.objects.all().select_related("patient", "referring_doctor", "laboratory")
         if user.has_role(Role.PATIENT):

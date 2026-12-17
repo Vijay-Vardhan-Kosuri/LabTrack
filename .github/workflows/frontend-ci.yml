@@ -49,8 +49,8 @@ jobs:
         run: npm run build
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: actions/upload-artifact@v4
         if: always()
         with:
-          directory: frontend/coverage
-          flags: frontend
+          name: frontend-coverage
+          path: frontend/coverage

@@ -1,23 +1,28 @@
 """
 LabTrack Laboratory Views
 """
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import Laboratory, LaboratorySettings, Department
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.core.permissions import IsLabAdmin, IsSuperAdmin
+
+from .models import Department, Laboratory, LaboratorySettings
 from .serializers import (
-    LaboratorySerializer, LaboratoryListSerializer,
-    LaboratorySettingsSerializer, DepartmentSerializer
+    DepartmentSerializer,
+    LaboratoryListSerializer,
+    LaboratorySerializer,
+    LaboratorySettingsSerializer,
 )
-from apps.core.permissions import IsSuperAdmin, IsLabAdmin
 
 
 class LaboratoryViewSet(viewsets.ModelViewSet):
     """CRUD for laboratories. Super Admin only for create/update/delete."""
+
     queryset = Laboratory.objects.all().order_by("name")
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ["is_active", "city", "state"]
@@ -34,7 +39,12 @@ class LaboratoryViewSet(viewsets.ModelViewSet):
             return LaboratoryListSerializer
         return LaboratorySerializer
 
-    @action(detail=True, methods=["get", "post", "put"], url_path="settings", permission_classes=[IsAuthenticated, IsLabAdmin])
+    @action(
+        detail=True,
+        methods=["get", "post", "put"],
+        url_path="settings",
+        permission_classes=[IsAuthenticated, IsLabAdmin],
+    )
     def lab_settings(self, request, pk=None):
         lab = self.get_object()
         if request.method == "GET":
@@ -44,9 +54,12 @@ class LaboratoryViewSet(viewsets.ModelViewSet):
         serializer = LaboratorySettingsSerializer(data=request.data)
         if serializer.is_valid():
             LaboratorySettings.objects.update_or_create(
-                laboratory=lab, key=serializer.validated_data["key"],
-                defaults={"value": serializer.validated_data["value"],
-                          "description": serializer.validated_data.get("description", "")}
+                laboratory=lab,
+                key=serializer.validated_data["key"],
+                defaults={
+                    "value": serializer.validated_data["value"],
+                    "description": serializer.validated_data.get("description", ""),
+                },
             )
             return Response({"success": True, "message": "Setting saved."})
         return Response({"success": False, "detail": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)

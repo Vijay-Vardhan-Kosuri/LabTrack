@@ -2,12 +2,15 @@
 LabTrack Laboratory Models
 Represents a diagnostic laboratory and its configurations.
 """
+
 from django.db import models
-from apps.core.models import UUIDTimestampedModel, FullBaseModel
+
+from apps.core.models import UUIDTimestampedModel
 
 
 class Laboratory(UUIDTimestampedModel):
     """A diagnostic laboratory registered in the system."""
+
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=20, unique=True)
     registration_number = models.CharField(max_length=100, blank=True)
@@ -54,9 +57,8 @@ class Laboratory(UUIDTimestampedModel):
 
 class LaboratoryMembership(UUIDTimestampedModel):
     """Associates a user with a laboratory."""
-    user = models.ForeignKey(
-        "accounts.User", on_delete=models.CASCADE, related_name="laboratory_memberships"
-    )
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="laboratory_memberships")
     laboratory = models.ForeignKey(Laboratory, on_delete=models.CASCADE, related_name="memberships")
     is_active = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
@@ -68,6 +70,7 @@ class LaboratoryMembership(UUIDTimestampedModel):
 
 class LaboratorySettings(UUIDTimestampedModel):
     """Key-value settings store for a laboratory."""
+
     laboratory = models.ForeignKey(Laboratory, on_delete=models.CASCADE, related_name="settings")
     key = models.CharField(max_length=100)
     value = models.TextField()
@@ -84,6 +87,7 @@ class LaboratorySettings(UUIDTimestampedModel):
 
 class Department(UUIDTimestampedModel):
     """A department within a laboratory (e.g., Hematology, Biochemistry)."""
+
     laboratory = models.ForeignKey(Laboratory, on_delete=models.CASCADE, related_name="departments")
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20)

@@ -1,21 +1,36 @@
 """
 LabTrack Test Catalog Serializers
 """
+
 from decimal import Decimal
+
 from rest_framework import serializers
-from .models import (
-    TestCategory, DiagnosticTest, ReferenceRange, TestPackage,
-    TestPackageItem, TestOrder, TestOrderItem
-)
+
 from apps.core.utils import generate_order_id
+
+from .models import (
+    DiagnosticTest,
+    ReferenceRange,
+    TestCategory,
+    TestOrder,
+    TestOrderItem,
+    TestPackage,
+    TestPackageItem,
+)
 
 
 class TestCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = TestCategory
         fields = [
-            "id", "laboratory", "name", "code", "category_type",
-            "description", "display_order", "is_active",
+            "id",
+            "laboratory",
+            "name",
+            "code",
+            "category_type",
+            "description",
+            "display_order",
+            "is_active",
         ]
         read_only_fields = ["id"]
 
@@ -26,9 +41,19 @@ class ReferenceRangeSerializer(serializers.ModelSerializer):
     class Meta:
         model = ReferenceRange
         fields = [
-            "id", "gender", "age_min_years", "age_max_years",
-            "normal_min", "normal_max", "critical_low", "critical_high",
-            "unit", "normal_text", "notes", "normal_range_display", "is_active",
+            "id",
+            "gender",
+            "age_min_years",
+            "age_max_years",
+            "normal_min",
+            "normal_max",
+            "critical_low",
+            "critical_high",
+            "unit",
+            "normal_text",
+            "notes",
+            "normal_range_display",
+            "is_active",
         ]
         read_only_fields = ["id"]
 
@@ -40,12 +65,26 @@ class DiagnosticTestSerializer(serializers.ModelSerializer):
     class Meta:
         model = DiagnosticTest
         fields = [
-            "id", "laboratory", "category", "category_name", "department",
-            "name", "code", "description",
-            "sample_type", "specimen_volume", "container_type", "preparation_instructions",
-            "processing_time_hours", "methodology", "result_type",
-            "price", "is_active", "is_critical_test",
-            "reference_ranges", "created_at",
+            "id",
+            "laboratory",
+            "category",
+            "category_name",
+            "department",
+            "name",
+            "code",
+            "description",
+            "sample_type",
+            "specimen_volume",
+            "container_type",
+            "preparation_instructions",
+            "processing_time_hours",
+            "methodology",
+            "result_type",
+            "price",
+            "is_active",
+            "is_critical_test",
+            "reference_ranges",
+            "created_at",
         ]
         read_only_fields = ["id", "created_at"]
 
@@ -74,14 +113,22 @@ class TestPackageSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestPackage
         fields = [
-            "id", "laboratory", "name", "code", "description",
-            "individual_price", "package_price", "discount_amount",
-            "is_active", "package_items",
+            "id",
+            "laboratory",
+            "name",
+            "code",
+            "description",
+            "individual_price",
+            "package_price",
+            "discount_amount",
+            "is_active",
+            "package_items",
         ]
         read_only_fields = ["id"]
 
 
 # ─── TEST ORDER ───────────────────────────────────────────────────────────────
+
 
 class TestOrderItemCreateSerializer(serializers.Serializer):
     item_type = serializers.ChoiceField(choices=["test", "package"])
@@ -102,9 +149,7 @@ class TestOrderCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TestOrder
-        fields = [
-            "laboratory", "patient", "referring_doctor", "priority", "clinical_notes", "items"
-        ]
+        fields = ["laboratory", "patient", "referring_doctor", "priority", "clinical_notes", "items"]
 
     def validate_items(self, items):
         if not items:
@@ -124,16 +169,22 @@ class TestOrderCreateSerializer(serializers.ModelSerializer):
                 test = DiagnosticTest.objects.get(id=item_data["test_id"])
                 unit_price = test.price
                 TestOrderItem.objects.create(
-                    order=order, item_type="test", test=test,
-                    quantity=item_data.get("quantity", 1), unit_price=unit_price
+                    order=order,
+                    item_type="test",
+                    test=test,
+                    quantity=item_data.get("quantity", 1),
+                    unit_price=unit_price,
                 )
                 subtotal += unit_price * item_data.get("quantity", 1)
             else:
                 package = TestPackage.objects.get(id=item_data["package_id"])
                 unit_price = package.package_price
                 TestOrderItem.objects.create(
-                    order=order, item_type="package", package=package,
-                    quantity=item_data.get("quantity", 1), unit_price=unit_price
+                    order=order,
+                    item_type="package",
+                    package=package,
+                    quantity=item_data.get("quantity", 1),
+                    unit_price=unit_price,
                 )
                 subtotal += unit_price * item_data.get("quantity", 1)
 
@@ -162,12 +213,24 @@ class TestOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestOrder
         fields = [
-            "id", "order_id", "laboratory", "patient", "patient_name", "patient_id_display",
-            "referring_doctor", "doctor_name",
-            "status", "priority",
-            "subtotal", "discount_amount", "total_amount",
-            "clinical_notes", "cancel_reason",
-            "created_by_name", "created_at", "updated_at",
+            "id",
+            "order_id",
+            "laboratory",
+            "patient",
+            "patient_name",
+            "patient_id_display",
+            "referring_doctor",
+            "doctor_name",
+            "status",
+            "priority",
+            "subtotal",
+            "discount_amount",
+            "total_amount",
+            "clinical_notes",
+            "cancel_reason",
+            "created_by_name",
+            "created_at",
+            "updated_at",
             "items",
         ]
         read_only_fields = ["id", "order_id", "created_at", "updated_at"]
@@ -180,6 +243,12 @@ class TestOrderListSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestOrder
         fields = [
-            "id", "order_id", "patient_name", "patient_id_display",
-            "status", "priority", "total_amount", "created_at",
+            "id",
+            "order_id",
+            "patient_name",
+            "patient_id_display",
+            "status",
+            "priority",
+            "total_amount",
+            "created_at",
         ]

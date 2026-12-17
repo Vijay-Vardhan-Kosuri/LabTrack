@@ -2,9 +2,12 @@
 LabTrack Sample Collection Models
 Tracks specimen collection from patients through receipt and acceptance.
 """
+
 import uuid
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
@@ -67,15 +70,9 @@ class Sample(UUIDTimestampedModel):
     qr_code = models.CharField(max_length=200, null=True, blank=True)
 
     # Relations
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="samples"
-    )
-    test_order = models.ForeignKey(
-        "test_catalog.TestOrder", on_delete=models.PROTECT, related_name="samples"
-    )
-    patient = models.ForeignKey(
-        "patients.Patient", on_delete=models.PROTECT, related_name="samples"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="samples")
+    test_order = models.ForeignKey("test_catalog.TestOrder", on_delete=models.PROTECT, related_name="samples")
+    patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="samples")
     requested_test = models.ForeignKey(
         "test_catalog.DiagnosticTest",
         null=True,
@@ -90,13 +87,9 @@ class Sample(UUIDTimestampedModel):
     volume_ml = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     # Workflow
-    status = models.CharField(
-        max_length=30, choices=STATUS_CHOICES, default=STATUS_COLLECTION_REQUESTED, db_index=True
-    )
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default=STATUS_COLLECTION_REQUESTED, db_index=True)
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default="routine")
-    collection_location = models.CharField(
-        max_length=20, choices=COLLECTION_LOCATION_CHOICES, default="lab"
-    )
+    collection_location = models.CharField(max_length=20, choices=COLLECTION_LOCATION_CHOICES, default="lab")
 
     # Collection
     collected_by = models.ForeignKey(
@@ -163,9 +156,7 @@ class SampleRejection(UUIDTimestampedModel):
     ]
 
     sample = models.ForeignKey(Sample, on_delete=models.CASCADE, related_name="rejections")
-    rejected_by = models.ForeignKey(
-        "accounts.User", on_delete=models.PROTECT, related_name="rejected_samples"
-    )
+    rejected_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="rejected_samples")
     rejection_reason = models.CharField(max_length=30, choices=REJECTION_REASON_CHOICES)
     rejection_notes = models.TextField(blank=True)
     rejected_at = models.DateTimeField(default=timezone.now)

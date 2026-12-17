@@ -2,12 +2,18 @@
 LabTrack Accounts Models
 Custom User, Role, Permission, and Laboratory Membership models.
 """
-import uuid
+
+from django.contrib.auth.models import (
+    AbstractBaseUser,
+    BaseUserManager,
+    PermissionsMixin,
+)
 from django.db import models
-from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
-from .constants import Role, Permission, ROLE_DEFAULT_PERMISSIONS
+
+from .constants import Role
 
 
 class UserManager(BaseUserManager):
@@ -34,6 +40,7 @@ class User(AbstractBaseUser, PermissionsMixin, UUIDTimestampedModel):
     LabTrack custom user model.
     Authenticates by email instead of username.
     """
+
     email = models.EmailField(unique=True, db_index=True)
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
@@ -98,6 +105,7 @@ class User(AbstractBaseUser, PermissionsMixin, UUIDTimestampedModel):
 
     def increment_failed_login(self):
         from django.conf import settings
+
         self.failed_login_attempts += 1
         limit = settings.LOGIN_ATTEMPTS_LIMIT
         lockout_duration = settings.LOGIN_LOCKOUT_DURATION
@@ -113,6 +121,7 @@ class User(AbstractBaseUser, PermissionsMixin, UUIDTimestampedModel):
 
 class RoleModel(UUIDTimestampedModel):
     """Defines a named role within the system."""
+
     name = models.CharField(max_length=50, unique=True, choices=Role.CHOICES)
     display_name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
@@ -128,6 +137,7 @@ class RoleModel(UUIDTimestampedModel):
 
 class PermissionModel(UUIDTimestampedModel):
     """Defines a granular permission."""
+
     codename = models.CharField(max_length=100, unique=True)
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -143,6 +153,7 @@ class PermissionModel(UUIDTimestampedModel):
 
 class RolePermission(UUIDTimestampedModel):
     """Maps permissions to roles."""
+
     role = models.ForeignKey(RoleModel, on_delete=models.CASCADE, related_name="role_permissions")
     permission = models.ForeignKey(PermissionModel, on_delete=models.CASCADE, related_name="role_permissions")
     is_active = models.BooleanField(default=True)
@@ -160,6 +171,7 @@ class RolePermission(UUIDTimestampedModel):
 
 class UserRole(UUIDTimestampedModel):
     """Maps users to roles, optionally scoped to a laboratory."""
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_roles")
     role = models.ForeignKey(RoleModel, on_delete=models.CASCADE, related_name="user_roles")
     laboratory = models.ForeignKey(
@@ -189,6 +201,7 @@ class UserRole(UUIDTimestampedModel):
 
 class LoginHistory(UUIDTimestampedModel):
     """Records every login attempt."""
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="login_history")
     ip_address = models.GenericIPAddressField()
     user_agent = models.TextField(blank=True)
@@ -205,6 +218,7 @@ class LoginHistory(UUIDTimestampedModel):
 
 class PasswordResetToken(UUIDTimestampedModel):
     """Tracks password reset tokens."""
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="password_reset_tokens")
     token = models.CharField(max_length=128, unique=True)
     expires_at = models.DateTimeField()
@@ -225,6 +239,7 @@ class PasswordResetToken(UUIDTimestampedModel):
 
 class EmailVerificationToken(UUIDTimestampedModel):
     """Tracks email verification tokens."""
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="email_verification")
     token = models.CharField(max_length=128, unique=True)
     expires_at = models.DateTimeField()

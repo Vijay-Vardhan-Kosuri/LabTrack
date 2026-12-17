@@ -2,13 +2,16 @@
 LabTrack Core Abstract Models
 Shared base classes used across all application modules.
 """
+
 import uuid
+
 from django.db import models
 from django.utils import timezone
 
 
 class UUIDModel(models.Model):
     """Abstract model that uses UUID as primary key."""
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     class Meta:
@@ -17,6 +20,7 @@ class UUIDModel(models.Model):
 
 class TimestampedModel(models.Model):
     """Abstract model with created_at and updated_at timestamps."""
+
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -46,6 +50,7 @@ class SoftDeleteManager(models.Manager):
 
 class SoftDeleteModel(models.Model):
     """Abstract model with soft-delete capability."""
+
     deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
     deleted_by = models.ForeignKey(
         "accounts.User",

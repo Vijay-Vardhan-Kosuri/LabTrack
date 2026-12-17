@@ -1,25 +1,27 @@
 """
 LabTrack Results Views
 """
+
 import logging
 from decimal import Decimal
-from django.utils import timezone
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import TestResult, ResultVersion, ResultReview
-from .serializers import (
-    TestResultSerializer,
-    TestResultListSerializer,
-    ResultVersionSerializer,
-    ResultReviewSerializer,
-)
-from apps.core.permissions import IsLabTechnician, IsPathologist, IsLabStaff
+from django.utils import timezone
+
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
 from apps.accounts.constants import Role
+from apps.core.permissions import IsLabStaff, IsLabTechnician, IsPathologist
+
+from .models import ResultReview, ResultVersion, TestResult
+from .serializers import (
+    TestResultListSerializer,
+    TestResultSerializer,
+)
 
 logger = logging.getLogger("apps.results")
 
@@ -27,9 +29,7 @@ logger = logging.getLogger("apps.results")
 def _get_lab_ids(user):
     if user.has_role(Role.SUPER_ADMIN):
         return None
-    return list(
-        user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-    )
+    return list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
 
 def _check_reference_range(result: TestResult):
@@ -51,6 +51,7 @@ def _check_reference_range(result: TestResult):
     age = None
     if patient and hasattr(patient, "date_of_birth") and patient.date_of_birth:
         from datetime import date
+
         today = date.today()
         age = (today - patient.date_of_birth).days // 365
 
@@ -62,9 +63,7 @@ def _check_reference_range(result: TestResult):
         ranges = ranges.filter(gender="all")
 
     if age is not None:
-        ranges = ranges.filter(
-            age_min_years__isnull=True, age_max_years__isnull=True
-        ) | ranges.filter(
+        ranges = ranges.filter(age_min_years__isnull=True, age_max_years__isnull=True) | ranges.filter(
             age_min_years__lte=age, age_max_years__gte=age
         )
 
@@ -131,8 +130,14 @@ class TestResultViewSet(viewsets.ModelViewSet):
         lab_ids = _get_lab_ids(user)
 
         qs = TestResult.objects.select_related(
-            "laboratory", "test_order", "test_order_item",
-            "test", "sample", "performed_by", "approved_by", "equipment_used",
+            "laboratory",
+            "test_order",
+            "test_order_item",
+            "test",
+            "sample",
+            "performed_by",
+            "approved_by",
+            "equipment_used",
         )
 
         if lab_ids is None:
@@ -143,6 +148,7 @@ class TestResultViewSet(viewsets.ModelViewSet):
             [Role.LAB_ADMIN, Role.PATHOLOGIST, Role.SUPER_ADMIN]
         ):
             from django.db.models import Q
+
             return qs.filter(Q(performed_by=user) | Q(performed_by__isnull=True), laboratory__in=lab_ids)
 
         return qs.filter(laboratory__in=lab_ids)
@@ -193,6 +199,7 @@ class TestResultViewSet(viewsets.ModelViewSet):
 
         if equipment_id:
             from apps.equipment.models import Equipment
+
             try:
                 result.equipment_used = Equipment.objects.get(id=equipment_id)
             except Equipment.DoesNotExist:

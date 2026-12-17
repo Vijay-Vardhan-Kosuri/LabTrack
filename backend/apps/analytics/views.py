@@ -2,19 +2,26 @@
 LabTrack Analytics Views
 Role-scoped dashboard data aggregated via Django ORM.
 """
+
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
+
+from django.db.models import Sum
 from django.utils import timezone
-from django.db.models import Sum, Count, Q
-from rest_framework.views import APIView
-from rest_framework.response import Response
+
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from apps.core.permissions import (
-    IsSuperAdmin, IsLabAdmin, IsLabTechnician, IsPathologist, IsAccountant
-)
 from apps.accounts.constants import Role
+from apps.core.permissions import (
+    IsAccountant,
+    IsLabAdmin,
+    IsLabTechnician,
+    IsPathologist,
+    IsSuperAdmin,
+)
 
 logger = logging.getLogger("apps.analytics")
 
@@ -40,11 +47,11 @@ class SuperAdminDashboardView(APIView):
     permission_classes = [IsAuthenticated, IsSuperAdmin]
 
     def get(self, request):
-        from apps.laboratory.models import Laboratory
         from apps.accounts.models import User
+        from apps.billing.models import Payment
+        from apps.laboratory.models import Laboratory
         from apps.patients.models import Patient
         from apps.test_catalog.models import TestOrder
-        from apps.billing.models import Payment
 
         today_start, today_end = _today_range()
         month_start, month_end = _month_range()
@@ -58,7 +65,9 @@ class SuperAdminDashboardView(APIView):
             Payment.objects.filter(
                 status="completed",
                 paid_at__range=(today_start, today_end),
-            ).aggregate(total=Sum("amount"))["total"]
+            ).aggregate(
+                total=Sum("amount")
+            )["total"]
             or 0
         )
 
@@ -66,11 +75,12 @@ class SuperAdminDashboardView(APIView):
             Payment.objects.filter(
                 status="completed",
                 paid_at__range=(month_start, month_end),
-            ).aggregate(total=Sum("amount"))["total"]
+            ).aggregate(
+                total=Sum("amount")
+            )["total"]
             or 0
         )
 
-        from apps.laboratory.serializers import LaboratoryListSerializer
         recent_labs = Laboratory.objects.order_by("-created_at")[:5]
         recent_labs_data = [
             {
@@ -109,13 +119,13 @@ class LabDashboardView(APIView):
     permission_classes = [IsAuthenticated, IsLabAdmin]
 
     def get(self, request):
-        from apps.laboratory.models import Laboratory
-        from apps.patients.models import Patient
-        from apps.test_catalog.models import TestOrder
-        from apps.sample_collection.models import Sample
-        from apps.results.models import TestResult
         from apps.billing.models import Payment
         from apps.inventory.models import InventoryItem
+        from apps.laboratory.models import Laboratory
+        from apps.patients.models import Patient
+        from apps.results.models import TestResult
+        from apps.sample_collection.models import Sample
+        from apps.test_catalog.models import TestOrder
 
         user = request.user
         lab_id = request.query_params.get("lab_id")
@@ -134,11 +144,7 @@ class LabDashboardView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
         else:
-            membership = (
-                user.laboratory_memberships.filter(is_active=True)
-                .select_related("laboratory")
-                .first()
-            )
+            membership = user.laboratory_memberships.filter(is_active=True).select_related("laboratory").first()
             if not membership:
                 return Response(
                     {"success": False, "detail": "No laboratory association found."},
@@ -148,13 +154,9 @@ class LabDashboardView(APIView):
 
         today_start, today_end = _today_range()
 
-        today_patients = Patient.objects.filter(
-            laboratory=lab, created_at__range=(today_start, today_end)
-        ).count()
+        today_patients = Patient.objects.filter(laboratory=lab, created_at__range=(today_start, today_end)).count()
 
-        today_orders = TestOrder.objects.filter(
-            laboratory=lab, created_at__range=(today_start, today_end)
-        ).count()
+        today_orders = TestOrder.objects.filter(laboratory=lab, created_at__range=(today_start, today_end)).count()
 
         pending_samples = Sample.objects.filter(
             laboratory=lab,
@@ -186,6 +188,7 @@ class LabDashboardView(APIView):
         )
 
         from django.db.models import F
+
         low_stock_count = InventoryItem.objects.filter(
             laboratory=lab,
             is_active=True,
@@ -222,8 +225,9 @@ class TechnicianDashboardView(APIView):
     permission_classes = [IsAuthenticated, IsLabTechnician]
 
     def get(self, request):
-        from apps.test_allocation.models import TestAllocation
         from django.utils import timezone
+
+        from apps.test_allocation.models import TestAllocation
 
         user = request.user
         today_start, today_end = _today_range()
@@ -270,15 +274,13 @@ class PathologistDashboardView(APIView):
     permission_classes = [IsAuthenticated, IsPathologist]
 
     def get(self, request):
-        from apps.results.models import TestResult, ResultReview
+        from apps.results.models import ResultReview, TestResult
 
         user = request.user
         today_start, today_end = _today_range()
 
         # Scope to labs the pathologist is a member of
-        lab_ids = list(
-            user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-        )
+        lab_ids = list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
         base_qs = TestResult.objects.filter(laboratory__in=lab_ids)
 
@@ -333,9 +335,7 @@ class AccountantDashboardView(APIView):
         today_start, today_end = _today_range()
         month_start, month_end = _month_range()
 
-        lab_ids = list(
-            user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-        )
+        lab_ids = list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
         revenue_today = (
             Payment.objects.filter(

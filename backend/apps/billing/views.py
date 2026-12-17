@@ -1,24 +1,28 @@
 """
 LabTrack Billing Views
 """
-import uuid
-import logging
-from decimal import Decimal
-from django.utils import timezone
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import Invoice, InvoiceItem, Payment, Refund, TaxConfiguration
+import logging
+import uuid
+
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.core.permissions import IsAccountant, IsLabAdmin, IsReceptionist
+
+from .models import Invoice, Payment, Refund
 from .serializers import (
-    InvoiceSerializer, InvoiceListSerializer, PaymentSerializer, RefundSerializer,
-    TaxConfigurationSerializer, RecordPaymentSerializer, ApplyDiscountSerializer
+    ApplyDiscountSerializer,
+    InvoiceListSerializer,
+    InvoiceSerializer,
+    PaymentSerializer,
+    RecordPaymentSerializer,
+    RefundSerializer,
 )
-from apps.core.permissions import IsAccountant, IsLabAdmin, IsSuperAdmin, IsReceptionist
-from apps.core.utils import generate_invoice_id
 
 logger = logging.getLogger("apps.billing")
 
@@ -47,6 +51,7 @@ class InvoiceViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return Invoice.objects.all().select_related("patient", "laboratory", "test_order")
         if user.has_role(Role.PATIENT):
@@ -112,8 +117,15 @@ class InvoiceViewSet(viewsets.ModelViewSet):
             invoice.discount_authorized_by = request.user
             invoice.total_amount = invoice.subtotal - invoice.discount_amount + invoice.tax_amount
             invoice.amount_due = invoice.total_amount - invoice.amount_paid
-            invoice.save(update_fields=["discount_amount", "discount_reason", "discount_authorized_by",
-                                        "total_amount", "amount_due"])
+            invoice.save(
+                update_fields=[
+                    "discount_amount",
+                    "discount_reason",
+                    "discount_authorized_by",
+                    "total_amount",
+                    "amount_due",
+                ]
+            )
             return Response({"success": True, "data": InvoiceSerializer(invoice).data})
         return Response({"success": False, "detail": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -128,6 +140,7 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return Payment.objects.all().select_related("invoice__patient")
         lab_ids = user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
@@ -150,6 +163,7 @@ class RefundViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return Refund.objects.all()
         lab_ids = user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)

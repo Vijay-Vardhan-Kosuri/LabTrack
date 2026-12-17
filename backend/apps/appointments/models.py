@@ -2,9 +2,12 @@
 LabTrack Appointments Models
 Manages patient appointments with the laboratory.
 """
+
 import uuid
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
@@ -38,16 +41,10 @@ class Appointment(UUIDTimestampedModel):
     ]
 
     appointment_number = models.CharField(max_length=30, unique=True, db_index=True)
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="appointments"
-    )
-    patient = models.ForeignKey(
-        "patients.Patient", on_delete=models.PROTECT, related_name="appointments"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="appointments")
+    patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="appointments")
     appointment_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default=TYPE_SCHEDULED)
-    status = models.CharField(
-        max_length=15, choices=STATUS_CHOICES, default=STATUS_SCHEDULED, db_index=True
-    )
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=STATUS_SCHEDULED, db_index=True)
 
     scheduled_date = models.DateField(db_index=True)
     scheduled_time = models.TimeField()

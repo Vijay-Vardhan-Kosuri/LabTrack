@@ -1,12 +1,15 @@
 """
 LabTrack Sample Collection Serializers
 """
+
 from rest_framework import serializers
-from .models import Sample, SampleRejection, SampleLabel
+
+from .models import Sample, SampleLabel, SampleRejection
 
 
 class SampleSerializer(serializers.ModelSerializer):
     """Full representation of a Sample."""
+
     patient_name = serializers.SerializerMethodField(read_only=True)
     collected_by_name = serializers.SerializerMethodField(read_only=True)
     received_by_name = serializers.SerializerMethodField(read_only=True)
@@ -17,18 +20,44 @@ class SampleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sample
         fields = [
-            "id", "sample_id", "laboratory", "test_order", "patient", "patient_name",
-            "requested_test", "sample_type", "sample_type_display", "container_type",
-            "volume_ml", "status", "status_display", "priority", "collection_location",
-            "barcode", "qr_code",
-            "collected_by", "collected_by_name", "collected_at", "collection_notes",
-            "received_by", "received_by_name", "received_at",
-            "accepted_by", "accepted_by_name", "accepted_at",
-            "created_at", "updated_at",
+            "id",
+            "sample_id",
+            "laboratory",
+            "test_order",
+            "patient",
+            "patient_name",
+            "requested_test",
+            "sample_type",
+            "sample_type_display",
+            "container_type",
+            "volume_ml",
+            "status",
+            "status_display",
+            "priority",
+            "collection_location",
+            "barcode",
+            "qr_code",
+            "collected_by",
+            "collected_by_name",
+            "collected_at",
+            "collection_notes",
+            "received_by",
+            "received_by_name",
+            "received_at",
+            "accepted_by",
+            "accepted_by_name",
+            "accepted_at",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = [
-            "id", "sample_id", "barcode", "qr_code", "status",
-            "created_at", "updated_at",
+            "id",
+            "sample_id",
+            "barcode",
+            "qr_code",
+            "status",
+            "created_at",
+            "updated_at",
         ]
 
     def get_patient_name(self, obj):
@@ -46,6 +75,7 @@ class SampleSerializer(serializers.ModelSerializer):
 
 class SampleListSerializer(serializers.ModelSerializer):
     """Minimal Sample representation for list views."""
+
     patient_name = serializers.SerializerMethodField(read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     sample_type_display = serializers.CharField(source="get_sample_type_display", read_only=True)
@@ -53,8 +83,15 @@ class SampleListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sample
         fields = [
-            "id", "sample_id", "patient_name", "status", "status_display",
-            "priority", "sample_type", "sample_type_display", "collected_at",
+            "id",
+            "sample_id",
+            "patient_name",
+            "status",
+            "status_display",
+            "priority",
+            "sample_type",
+            "sample_type_display",
+            "collected_at",
         ]
 
     def get_patient_name(self, obj):
@@ -63,6 +100,7 @@ class SampleListSerializer(serializers.ModelSerializer):
 
 class SampleCollectionSerializer(serializers.Serializer):
     """Input for recording a sample collection event."""
+
     collected_at = serializers.DateTimeField(required=False)
     collection_notes = serializers.CharField(required=False, allow_blank=True, default="")
     volume_ml = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True)
@@ -71,15 +109,22 @@ class SampleCollectionSerializer(serializers.Serializer):
 
 class SampleRejectionSerializer(serializers.ModelSerializer):
     """Full representation of a SampleRejection."""
+
     rejected_by_name = serializers.SerializerMethodField(read_only=True)
     rejection_reason_display = serializers.CharField(source="get_rejection_reason_display", read_only=True)
 
     class Meta:
         model = SampleRejection
         fields = [
-            "id", "sample", "rejected_by", "rejected_by_name",
-            "rejection_reason", "rejection_reason_display",
-            "rejection_notes", "rejected_at", "recollection_required",
+            "id",
+            "sample",
+            "rejected_by",
+            "rejected_by_name",
+            "rejection_reason",
+            "rejection_reason_display",
+            "rejection_notes",
+            "rejected_at",
+            "recollection_required",
         ]
         read_only_fields = ["id", "rejected_by", "rejected_at"]
 
@@ -89,10 +134,16 @@ class SampleRejectionSerializer(serializers.ModelSerializer):
 
 class SampleLabelSerializer(serializers.ModelSerializer):
     """Sample label data."""
+
     class Meta:
         model = SampleLabel
         fields = [
-            "id", "sample", "barcode_data", "label_data",
-            "printed_at", "printed_by", "print_count",
+            "id",
+            "sample",
+            "barcode_data",
+            "label_data",
+            "printed_at",
+            "printed_by",
+            "print_count",
         ]
         read_only_fields = ["id", "sample", "print_count"]

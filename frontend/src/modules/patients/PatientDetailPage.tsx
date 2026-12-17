@@ -1,11 +1,11 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Calendar, FlaskConical, Edit } from 'lucide-react'
+import { Calendar, FlaskConical, Edit } from 'lucide-react'
 import { patientsApi } from '../../api/patients'
 import PageHeader from '../../components/ui/PageHeader'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { PageLoader } from '../../components/ui/LoadingSpinner'
-import { formatDate, formatDateTime } from '../../utils/formatters'
+import { formatDate } from '../../utils/formatters'
 import type { Patient } from '../../types'
 
 export default function PatientDetailPage() {

@@ -2,8 +2,10 @@
 LabTrack Audit Models
 Immutable audit log for all significant system actions.
 """
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDModel
 
 

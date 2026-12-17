@@ -1,9 +1,11 @@
 """
 LabTrack Accounts Django Admin
 """
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, RoleModel, PermissionModel, UserRole, LoginHistory
+
+from .models import LoginHistory, PermissionModel, RoleModel, User, UserRole
 
 
 @admin.register(User)
@@ -20,10 +22,13 @@ class UserAdmin(BaseUserAdmin):
         ("Timestamps", {"fields": ("last_login", "created_at", "updated_at")}),
     )
     add_fieldsets = (
-        (None, {
-            "classes": ("wide",),
-            "fields": ("email", "first_name", "last_name", "password1", "password2"),
-        }),
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": ("email", "first_name", "last_name", "password1", "password2"),
+            },
+        ),
     )
     readonly_fields = ["created_at", "updated_at", "last_login"]
 

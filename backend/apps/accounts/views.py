@@ -2,36 +2,50 @@
 LabTrack Accounts Views
 Authentication, user management, and RBAC endpoints.
 """
+
 import logging
 from datetime import timedelta
+
 from django.utils import timezone
-from django.conf import settings
-from rest_framework import status, generics
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenRefreshView
-from rest_framework_simplejwt.exceptions import TokenError
+
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework import generics, status
 from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.audit.mixins import AuditMixin
+from apps.core.permissions import IsLabAdmin, IsSuperAdmin
+from apps.core.utils import generate_verification_token
 
 from .models import (
-    User, RoleModel, PermissionModel, UserRole, LoginHistory,
-    PasswordResetToken, EmailVerificationToken
+    EmailVerificationToken,
+    LoginHistory,
+    PasswordResetToken,
+    PermissionModel,
+    RoleModel,
+    User,
+    UserRole,
 )
 from .serializers import (
-    UserRegistrationSerializer, LoginSerializer, UserProfileSerializer,
-    UserUpdateSerializer, ChangePasswordSerializer, PasswordResetRequestSerializer,
-    PasswordResetConfirmSerializer, RoleSerializer, PermissionSerializer,
-    UserRoleAssignSerializer, UserListSerializer, LoginHistorySerializer
+    ChangePasswordSerializer,
+    LoginHistorySerializer,
+    LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
+    PermissionSerializer,
+    RoleSerializer,
+    UserListSerializer,
+    UserProfileSerializer,
+    UserRegistrationSerializer,
+    UserRoleAssignSerializer,
+    UserUpdateSerializer,
 )
-from .constants import Role
-from apps.core.permissions import IsSuperAdmin, IsLabAdmin, IsLabStaff
-from apps.core.utils import generate_verification_token
-from apps.audit.mixins import AuditMixin
 
 logger = logging.getLogger("apps.accounts")
 
@@ -41,6 +55,7 @@ class RegisterView(APIView):
     Public endpoint for patient self-registration.
     Staff registration is handled by admins only.
     """
+
     permission_classes = [AllowAny]
     throttle_scope = "login"
 
@@ -50,6 +65,7 @@ class RegisterView(APIView):
             user = serializer.save()
             # Send verification email asynchronously
             from apps.notifications.tasks import send_email_verification_task
+
             send_email_verification_task.delay(str(user.id))
             return Response(
                 {
@@ -64,6 +80,7 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     """Authenticate a user and return JWT tokens."""
+
     permission_classes = [AllowAny]
     throttle_scope = "login"
 
@@ -88,6 +105,7 @@ class LoginView(APIView):
 
 class LogoutView(APIView):
     """Revoke refresh token on logout."""
+
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -110,6 +128,7 @@ class LogoutView(APIView):
 
 class MeView(APIView):
     """Return the authenticated user's profile."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -120,14 +139,13 @@ class MeView(APIView):
         serializer = UserUpdateSerializer(request.user, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
-            return Response(
-                {"success": True, "data": UserProfileSerializer(request.user).data}
-            )
+            return Response({"success": True, "data": UserProfileSerializer(request.user).data})
         return Response({"success": False, "detail": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ChangePasswordView(APIView):
     """Allow an authenticated user to change their own password."""
+
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -144,6 +162,7 @@ class ChangePasswordView(APIView):
 
 class PasswordResetRequestView(APIView):
     """Request a password reset email."""
+
     permission_classes = [AllowAny]
     throttle_scope = "login"
 
@@ -160,6 +179,7 @@ class PasswordResetRequestView(APIView):
                     expires_at=timezone.now() + timedelta(hours=2),
                 )
                 from apps.notifications.tasks import send_password_reset_task
+
                 send_password_reset_task.delay(str(user.id), token_value)
             except User.DoesNotExist:
                 pass  # Do not reveal whether the email exists
@@ -173,6 +193,7 @@ class PasswordResetRequestView(APIView):
 
 class PasswordResetConfirmView(APIView):
     """Confirm a password reset using the token."""
+
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -192,15 +213,13 @@ class PasswordResetConfirmView(APIView):
 
 class EmailVerificationView(APIView):
     """Verify a user's email address."""
+
     permission_classes = [AllowAny]
 
     def post(self, request):
         token_value = request.data.get("token")
         if not token_value:
-            return Response(
-                {"success": False, "detail": "Token is required."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"success": False, "detail": "Token is required."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             ev = EmailVerificationToken.objects.get(token=token_value)
         except EmailVerificationToken.DoesNotExist:
@@ -222,6 +241,7 @@ class EmailVerificationView(APIView):
 
 class UserViewSet(AuditMixin, ModelViewSet):
     """CRUD management for user accounts. Admin-only."""
+
     queryset = User.objects.all().order_by("-created_at")
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ["email", "first_name", "last_name", "phone"]
@@ -252,14 +272,13 @@ class UserViewSet(AuditMixin, ModelViewSet):
             try:
                 role = RoleModel.objects.get(name=data["role_name"])
             except RoleModel.DoesNotExist:
-                return Response(
-                    {"success": False, "detail": "Role not found."},
-                    status=status.HTTP_404_NOT_FOUND
-                )
+                return Response({"success": False, "detail": "Role not found."}, status=status.HTTP_404_NOT_FOUND)
             lab_id = data.get("laboratory_id")
             if data["action"] == "assign":
                 UserRole.objects.update_or_create(
-                    user=user, role=role, laboratory_id=lab_id,
+                    user=user,
+                    role=role,
+                    laboratory_id=lab_id,
                     defaults={"is_active": True, "assigned_by": request.user},
                 )
                 return Response({"success": True, "message": f"Role '{role.display_name}' assigned."})
@@ -297,6 +316,7 @@ class UserViewSet(AuditMixin, ModelViewSet):
 
 class RoleViewSet(ReadOnlyModelViewSet):
     """List available roles."""
+
     queryset = RoleModel.objects.filter(is_active=True)
     serializer_class = RoleSerializer
     permission_classes = [IsAuthenticated, IsLabAdmin]
@@ -304,6 +324,7 @@ class RoleViewSet(ReadOnlyModelViewSet):
 
 class PermissionViewSet(ReadOnlyModelViewSet):
     """List available permissions."""
+
     queryset = PermissionModel.objects.filter(is_active=True)
     serializer_class = PermissionSerializer
     permission_classes = [IsAuthenticated, IsSuperAdmin]
@@ -314,6 +335,7 @@ class PermissionViewSet(ReadOnlyModelViewSet):
 
 class LoginHistoryView(generics.ListAPIView):
     """Return the authenticated user's own login history."""
+
     serializer_class = LoginHistorySerializer
     permission_classes = [IsAuthenticated]
 

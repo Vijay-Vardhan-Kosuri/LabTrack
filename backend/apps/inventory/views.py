@@ -1,26 +1,36 @@
 """
 LabTrack Inventory Views
 """
-import uuid
+
 import logging
-from django.utils import timezone
+import uuid
+
 from django.db import transaction
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.accounts.constants import Role
+from apps.core.permissions import IsInventoryManager, IsLabStaff
 
 from .models import (
-    Supplier, InventoryItem, InventoryBatch, StockMovement, PurchaseOrder, PurchaseOrderItem
+    InventoryBatch,
+    InventoryItem,
+    PurchaseOrder,
+    StockMovement,
+    Supplier,
 )
 from .serializers import (
-    SupplierSerializer, InventoryItemSerializer, InventoryBatchSerializer,
-    StockMovementSerializer, PurchaseOrderSerializer, PurchaseOrderItemSerializer,
+    InventoryBatchSerializer,
+    InventoryItemSerializer,
+    PurchaseOrderSerializer,
+    StockMovementSerializer,
+    SupplierSerializer,
 )
-from apps.core.permissions import IsInventoryManager, IsLabStaff
-from apps.accounts.constants import Role
 
 logger = logging.getLogger("apps.inventory")
 
@@ -28,9 +38,7 @@ logger = logging.getLogger("apps.inventory")
 def _get_lab_ids(user):
     if user.has_role(Role.SUPER_ADMIN):
         return None
-    return list(
-        user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-    )
+    return list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
 
 class SupplierViewSet(viewsets.ModelViewSet):
@@ -82,6 +90,7 @@ class InventoryItemViewSet(viewsets.ModelViewSet):
     def low_stock(self, request):
         """List items whose current stock falls below minimum_stock_level."""
         from django.db.models import F
+
         qs = self.get_queryset().filter(
             current_stock_quantity__lt=F("minimum_stock_level"),
             is_active=True,
@@ -227,8 +236,7 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
     ordering = ["-created_at"]
 
     def get_permissions(self):
-        if self.action in ["create", "update", "partial_update", "destroy",
-                            "submit", "receive", "cancel"]:
+        if self.action in ["create", "update", "partial_update", "destroy", "submit", "receive", "cancel"]:
             return [IsAuthenticated(), IsInventoryManager()]
         return [IsAuthenticated(), IsLabStaff()]
 

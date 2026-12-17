@@ -2,18 +2,19 @@
 LabTrack Inventory Models
 Tracks reagents, consumables, and purchase orders for a laboratory.
 """
+
 from decimal import Decimal
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
 class Supplier(UUIDTimestampedModel):
     """A vendor that supplies inventory items to the laboratory."""
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="suppliers"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="suppliers")
     name = models.CharField(max_length=200)
     contact_person = models.CharField(max_length=100, blank=True)
     email = models.EmailField(blank=True)
@@ -40,9 +41,7 @@ class InventoryItem(UUIDTimestampedModel):
         ("other", "Other"),
     ]
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="inventory_items"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="inventory_items")
     name = models.CharField(max_length=200)
     item_code = models.CharField(max_length=50)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default="other")
@@ -75,9 +74,7 @@ class InventoryBatch(UUIDTimestampedModel):
     item = models.ForeignKey(InventoryItem, on_delete=models.CASCADE, related_name="batches")
     batch_number = models.CharField(max_length=100)
     lot_number = models.CharField(max_length=100, blank=True)
-    supplier = models.ForeignKey(
-        Supplier, null=True, blank=True, on_delete=models.SET_NULL, related_name="batches"
-    )
+    supplier = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.SET_NULL, related_name="batches")
     quantity_received = models.PositiveIntegerField()
     quantity_remaining = models.PositiveIntegerField()
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
@@ -130,9 +127,7 @@ class StockMovement(UUIDTimestampedModel):
     # Positive for inbound, negative for outbound
     quantity = models.IntegerField()
     reason = models.TextField(blank=True)
-    performed_by = models.ForeignKey(
-        "accounts.User", on_delete=models.PROTECT, related_name="stock_movements"
-    )
+    performed_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="stock_movements")
     performed_at = models.DateTimeField(default=timezone.now)
     # Optional reference (e.g., TestAllocation UUID)
     reference_id = models.CharField(max_length=100, blank=True)
@@ -166,9 +161,7 @@ class PurchaseOrder(UUIDTimestampedModel):
         (STATUS_CANCELLED, "Cancelled"),
     ]
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="purchase_orders"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="purchase_orders")
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="purchase_orders")
     po_number = models.CharField(max_length=50, unique=True, db_index=True)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=STATUS_DRAFT, db_index=True)
@@ -200,12 +193,8 @@ class PurchaseOrder(UUIDTimestampedModel):
 class PurchaseOrderItem(UUIDTimestampedModel):
     """A single line item on a purchase order."""
 
-    purchase_order = models.ForeignKey(
-        PurchaseOrder, on_delete=models.CASCADE, related_name="order_items"
-    )
-    inventory_item = models.ForeignKey(
-        InventoryItem, on_delete=models.PROTECT, related_name="purchase_order_items"
-    )
+    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name="order_items")
+    inventory_item = models.ForeignKey(InventoryItem, on_delete=models.PROTECT, related_name="purchase_order_items")
     quantity_ordered = models.PositiveIntegerField()
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
     notes = models.CharField(max_length=255, blank=True)

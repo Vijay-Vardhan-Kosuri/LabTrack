@@ -2,7 +2,9 @@
 LabTrack Audit Mixins
 Provides automatic audit logging for DRF ViewSets via AuditMixin.
 """
+
 import logging
+
 from django.utils import timezone
 
 logger = logging.getLogger("apps.audit")
@@ -106,17 +108,11 @@ class AuditMixin:
     def perform_update(self, serializer):
         # Capture before state
         old_instance = serializer.instance
-        old_data = {
-            field: str(getattr(old_instance, field, ""))
-            for field in serializer.validated_data
-        }
+        old_data = {field: str(getattr(old_instance, field, "")) for field in serializer.validated_data}
 
         instance = serializer.save()
 
-        new_data = {
-            field: str(getattr(instance, field, ""))
-            for field in serializer.validated_data
-        }
+        new_data = {field: str(getattr(instance, field, "")) for field in serializer.validated_data}
 
         changes = {
             field: {"before": old_data.get(field), "after": new_data.get(field)}

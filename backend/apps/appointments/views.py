@@ -1,24 +1,28 @@
 """
 LabTrack Appointments Views
 """
+
 import logging
+
 from django.utils import timezone
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
+
 import django_filters
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.accounts.constants import Role
+from apps.core.permissions import IsLabStaff, IsReceptionist
 
 from .models import Appointment
 from .serializers import (
-    AppointmentSerializer,
-    AppointmentListSerializer,
     AppointmentCreateSerializer,
+    AppointmentListSerializer,
+    AppointmentSerializer,
 )
-from apps.core.permissions import IsReceptionist, IsLabStaff
-from apps.accounts.constants import Role
 
 logger = logging.getLogger("apps.appointments")
 
@@ -38,14 +42,15 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = AppointmentFilter
     search_fields = [
-        "appointment_number", "patient__first_name", "patient__last_name",
+        "appointment_number",
+        "patient__first_name",
+        "patient__last_name",
     ]
     ordering_fields = ["scheduled_date", "scheduled_time", "created_at"]
     ordering = ["scheduled_date", "scheduled_time"]
 
     def get_permissions(self):
-        if self.action in ["create", "update", "partial_update", "confirm",
-                            "check_in", "complete", "cancel"]:
+        if self.action in ["create", "update", "partial_update", "confirm", "check_in", "complete", "cancel"]:
             return [IsAuthenticated(), IsReceptionist()]
         if self.action == "destroy":
             return [IsAuthenticated(), IsReceptionist()]
@@ -60,14 +65,10 @@ class AppointmentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        qs = Appointment.objects.select_related(
-            "laboratory", "patient", "created_by", "cancelled_by"
-        )
+        qs = Appointment.objects.select_related("laboratory", "patient", "created_by", "cancelled_by")
         if user.has_role(Role.SUPER_ADMIN):
             return qs
-        lab_ids = list(
-            user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-        )
+        lab_ids = list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
         return qs.filter(laboratory__in=lab_ids)
 
     def perform_create(self, serializer):
@@ -91,9 +92,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             )
         appt.status = Appointment.STATUS_CONFIRMED
         appt.save(update_fields=["status"])
-        return Response(
-            {"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK
-        )
+        return Response({"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated, IsReceptionist])
     def check_in(self, request, pk=None):
@@ -106,9 +105,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             )
         appt.status = Appointment.STATUS_CHECKED_IN
         appt.save(update_fields=["status"])
-        return Response(
-            {"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK
-        )
+        return Response({"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated, IsReceptionist])
     def complete(self, request, pk=None):
@@ -121,9 +118,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             )
         appt.status = Appointment.STATUS_COMPLETED
         appt.save(update_fields=["status"])
-        return Response(
-            {"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK
-        )
+        return Response({"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated, IsReceptionist])
     def cancel(self, request, pk=None):
@@ -140,6 +135,4 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         appt.cancelled_at = timezone.now()
         appt.cancel_reason = cancel_reason
         appt.save(update_fields=["status", "cancelled_by", "cancelled_at", "cancel_reason"])
-        return Response(
-            {"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK
-        )
+        return Response({"success": True, "data": AppointmentSerializer(appt).data}, status=status.HTTP_200_OK)

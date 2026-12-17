@@ -2,15 +2,19 @@
 LabTrack Billing Models
 Invoices, payments, and refunds.
 """
+
 from decimal import Decimal
-from django.db import models
+
 from django.core.validators import MinValueValidator
+from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
 class TaxConfiguration(UUIDTimestampedModel):
     """Laboratory-specific tax configuration."""
+
     laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="tax_configs")
     name = models.CharField(max_length=100)  # e.g., "GST", "Service Tax"
     rate = models.DecimalField(max_digits=5, decimal_places=2)  # Percentage
@@ -24,6 +28,7 @@ class TaxConfiguration(UUIDTimestampedModel):
 
 class Invoice(UUIDTimestampedModel):
     """Financial invoice for a test order."""
+
     STATUS_DRAFT = "draft"
     STATUS_ISSUED = "issued"
     STATUS_PAID = "paid"
@@ -44,9 +49,7 @@ class Invoice(UUIDTimestampedModel):
     invoice_number = models.CharField(max_length=30, unique=True, db_index=True)
     laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="invoices")
     patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="invoices")
-    test_order = models.OneToOneField(
-        "test_catalog.TestOrder", on_delete=models.PROTECT, related_name="invoice"
-    )
+    test_order = models.OneToOneField("test_catalog.TestOrder", on_delete=models.PROTECT, related_name="invoice")
     created_by = models.ForeignKey(
         "accounts.User", null=True, on_delete=models.SET_NULL, related_name="created_invoices"
     )
@@ -88,14 +91,11 @@ class Invoice(UUIDTimestampedModel):
 
 class InvoiceItem(UUIDTimestampedModel):
     """Line item on an invoice."""
+
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="invoice_items")
     description = models.CharField(max_length=255)
-    test = models.ForeignKey(
-        "test_catalog.DiagnosticTest", null=True, blank=True, on_delete=models.SET_NULL
-    )
-    package = models.ForeignKey(
-        "test_catalog.TestPackage", null=True, blank=True, on_delete=models.SET_NULL
-    )
+    test = models.ForeignKey("test_catalog.DiagnosticTest", null=True, blank=True, on_delete=models.SET_NULL)
+    package = models.ForeignKey("test_catalog.TestPackage", null=True, blank=True, on_delete=models.SET_NULL)
     quantity = models.PositiveIntegerField(default=1)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     discount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
@@ -110,6 +110,7 @@ class InvoiceItem(UUIDTimestampedModel):
 
 class Payment(UUIDTimestampedModel):
     """Records a payment against an invoice."""
+
     METHOD_CASH = "cash"
     METHOD_CARD = "card"
     METHOD_UPI = "upi"
@@ -157,6 +158,7 @@ class Payment(UUIDTimestampedModel):
 
 class Refund(UUIDTimestampedModel):
     """Records a refund against a payment."""
+
     STATUS_PENDING = "pending"
     STATUS_APPROVED = "approved"
     STATUS_PROCESSED = "processed"
@@ -173,9 +175,7 @@ class Refund(UUIDTimestampedModel):
     amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     reason = models.TextField()
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=STATUS_PENDING)
-    requested_by = models.ForeignKey(
-        "accounts.User", on_delete=models.PROTECT, related_name="requested_refunds"
-    )
+    requested_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="requested_refunds")
     approved_by = models.ForeignKey(
         "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="approved_refunds"
     )

@@ -2,8 +2,10 @@
 LabTrack Quality Control Models
 Tracks control materials, QC records, and Westgard-style rules.
 """
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
@@ -16,9 +18,7 @@ class ControlMaterial(UUIDTimestampedModel):
         ("high", "High"),
     ]
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="control_materials"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="control_materials")
     name = models.CharField(max_length=200)
     lot_number = models.CharField(max_length=100)
     manufacturer = models.CharField(max_length=200, blank=True)
@@ -62,9 +62,7 @@ class QCRecord(UUIDTimestampedModel):
         (STATUS_INVALIDATED, "Invalidated"),
     ]
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="qc_records"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="qc_records")
     test = models.ForeignKey(
         "test_catalog.DiagnosticTest",
         on_delete=models.PROTECT,
@@ -77,12 +75,8 @@ class QCRecord(UUIDTimestampedModel):
         on_delete=models.SET_NULL,
         related_name="qc_records",
     )
-    control_material = models.ForeignKey(
-        ControlMaterial, on_delete=models.PROTECT, related_name="qc_records"
-    )
-    performed_by = models.ForeignKey(
-        "accounts.User", on_delete=models.PROTECT, related_name="qc_records"
-    )
+    control_material = models.ForeignKey(ControlMaterial, on_delete=models.PROTECT, related_name="qc_records")
+    performed_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="qc_records")
     performed_at = models.DateTimeField(default=timezone.now)
 
     observed_value = models.DecimalField(max_digits=15, decimal_places=4)
@@ -124,9 +118,7 @@ class QCRule(UUIDTimestampedModel):
     Used to automatically flag failing QC records.
     """
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="qc_rules"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="qc_rules")
     test = models.ForeignKey(
         "test_catalog.DiagnosticTest",
         on_delete=models.PROTECT,

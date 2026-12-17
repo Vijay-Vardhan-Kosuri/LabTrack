@@ -1,8 +1,10 @@
 """
 Management command to seed realistic initial laboratory data for development/demo.
 """
+
 from datetime import date
 from decimal import Decimal
+
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -11,7 +13,13 @@ from apps.accounts.constants import Role
 from apps.accounts.models import RoleModel, User, UserRole
 from apps.laboratory.models import Department, Laboratory, LaboratoryMembership
 from apps.patients.models import Doctor, Patient
-from apps.test_catalog.models import DiagnosticTest, ReferenceRange, TestCategory, TestPackage, TestPackageItem
+from apps.test_catalog.models import (
+    DiagnosticTest,
+    ReferenceRange,
+    TestCategory,
+    TestPackage,
+    TestPackageItem,
+)
 
 
 class Command(BaseCommand):
@@ -107,11 +115,51 @@ class Command(BaseCommand):
         )
 
         tests_spec = [
-            ("CBC", "Complete Blood Count", cat_hem, "blood", "numeric", "10^3/uL", Decimal("450.00"), Decimal("4.0"), Decimal("11.0")),
-            ("HB", "Hemoglobin", cat_hem, "blood", "numeric", "g/dL", Decimal("200.00"), Decimal("12.0"), Decimal("17.5")),
-            ("FBS", "Fasting Blood Sugar", cat_bio, "serum", "numeric", "mg/dL", Decimal("180.00"), Decimal("70.0"), Decimal("99.0")),
+            (
+                "CBC",
+                "Complete Blood Count",
+                cat_hem,
+                "blood",
+                "numeric",
+                "10^3/uL",
+                Decimal("450.00"),
+                Decimal("4.0"),
+                Decimal("11.0"),
+            ),
+            (
+                "HB",
+                "Hemoglobin",
+                cat_hem,
+                "blood",
+                "numeric",
+                "g/dL",
+                Decimal("200.00"),
+                Decimal("12.0"),
+                Decimal("17.5"),
+            ),
+            (
+                "FBS",
+                "Fasting Blood Sugar",
+                cat_bio,
+                "serum",
+                "numeric",
+                "mg/dL",
+                Decimal("180.00"),
+                Decimal("70.0"),
+                Decimal("99.0"),
+            ),
             ("HBA1C", "HbA1c", cat_bio, "blood", "numeric", "%", Decimal("550.00"), Decimal("4.0"), Decimal("5.6")),
-            ("LIPID", "Lipid Profile", cat_bio, "serum", "numeric", "mg/dL", Decimal("750.00"), Decimal("0.0"), Decimal("200.0")),
+            (
+                "LIPID",
+                "Lipid Profile",
+                cat_bio,
+                "serum",
+                "numeric",
+                "mg/dL",
+                Decimal("750.00"),
+                Decimal("0.0"),
+                Decimal("200.0"),
+            ),
         ]
         created_tests = []
         for code, name, cat, sample_type, result_type, unit, price, min_val, max_val in tests_spec:

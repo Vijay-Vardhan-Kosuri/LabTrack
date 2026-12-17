@@ -1,23 +1,31 @@
 """
 LabTrack Patient Views
 """
-import logging
-from django.db.models import Q
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
-import django_filters
 
-from .models import Patient, PatientMedicalInformation, Doctor
-from .serializers import (
-    PatientSerializer, PatientListSerializer, PatientDetailSerializer,
-    PatientMedicalInfoSerializer, DoctorSerializer, DuplicatePatientCheckSerializer
-)
-from apps.core.permissions import IsReceptionist, IsLabAdmin, IsSuperAdmin, OwnsPatientRecord
+import logging
+
+from django.db.models import Q
+
+import django_filters
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
 from apps.audit.mixins import AuditMixin
+from apps.core.permissions import IsLabAdmin, IsReceptionist
+
+from .models import Doctor, Patient, PatientMedicalInformation
+from .serializers import (
+    DoctorSerializer,
+    DuplicatePatientCheckSerializer,
+    PatientDetailSerializer,
+    PatientListSerializer,
+    PatientMedicalInfoSerializer,
+    PatientSerializer,
+)
 
 logger = logging.getLogger("apps.patients")
 
@@ -32,9 +40,7 @@ class PatientFilter(django_filters.FilterSet):
         fields = ["is_active", "gender", "blood_group", "laboratory"]
 
     def filter_name(self, queryset, name, value):
-        return queryset.filter(
-            Q(first_name__icontains=value) | Q(last_name__icontains=value)
-        )
+        return queryset.filter(Q(first_name__icontains=value) | Q(last_name__icontains=value))
 
 
 class PatientViewSet(AuditMixin, viewsets.ModelViewSet):
@@ -46,6 +52,7 @@ class PatientViewSet(AuditMixin, viewsets.ModelViewSet):
     - Update: Receptionist+
     - Delete (soft): Lab Admin+
     """
+
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = PatientFilter
     search_fields = ["patient_id", "first_name", "last_name", "phone", "email"]
@@ -69,6 +76,7 @@ class PatientViewSet(AuditMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return Patient.objects.all().select_related("laboratory", "registered_by")
         if user.has_role(Role.PATIENT):
@@ -132,27 +140,32 @@ class PatientViewSet(AuditMixin, viewsets.ModelViewSet):
             duplicates = duplicates | phone_match
 
         duplicate_data = PatientListSerializer(duplicates.distinct(), many=True).data
-        return Response({
-            "success": True,
-            "data": {
-                "has_duplicates": duplicates.exists(),
-                "duplicates": duplicate_data,
+        return Response(
+            {
+                "success": True,
+                "data": {
+                    "has_duplicates": duplicates.exists(),
+                    "duplicates": duplicate_data,
+                },
             }
-        })
+        )
 
     @action(detail=True, methods=["get"], permission_classes=[IsAuthenticated, IsReceptionist])
     def test_history(self, request, pk=None):
         """Return all test orders for this patient."""
         patient = self.get_object()
         from apps.test_catalog.models import TestOrder
+
         orders = TestOrder.objects.filter(patient=patient).order_by("-created_at")
         from apps.test_catalog.serializers import TestOrderListSerializer
+
         serializer = TestOrderListSerializer(orders, many=True)
         return Response({"success": True, "data": serializer.data})
 
 
 class DoctorViewSet(viewsets.ModelViewSet):
     """Managing referring doctors."""
+
     serializer_class = DoctorSerializer
     permission_classes = [IsAuthenticated, IsReceptionist]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
@@ -163,6 +176,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         from apps.accounts.constants import Role
+
         if user.has_role(Role.SUPER_ADMIN):
             return Doctor.objects.all()
         lab_ids = user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)

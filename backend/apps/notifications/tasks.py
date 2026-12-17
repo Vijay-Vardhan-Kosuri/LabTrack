@@ -2,10 +2,12 @@
 LabTrack Notifications Celery Tasks
 Handles asynchronous delivery of notifications via email and in-app channels.
 """
+
 import logging
-from django.utils import timezone
-from django.core.mail import send_mail
+
 from django.conf import settings
+from django.core.mail import send_mail
+from django.utils import timezone
 
 from config.celery import app as celery_app
 
@@ -18,8 +20,9 @@ def send_email_verification_task(self, user_id):
     Generate (or fetch) an EmailVerificationToken and send a verification email.
     """
     try:
-        from apps.accounts.models import User, EmailVerificationToken
         import secrets
+
+        from apps.accounts.models import EmailVerificationToken, User
 
         user = User.objects.get(id=user_id)
         expires_at = timezone.now() + timezone.timedelta(hours=24)
@@ -34,8 +37,7 @@ def send_email_verification_task(self, user_id):
         )
 
         verification_url = (
-            f"{getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')}"
-            f"/verify-email?token={token_obj.token}"
+            f"{getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')}" f"/verify-email?token={token_obj.token}"
         )
 
         send_mail(
@@ -63,10 +65,7 @@ def send_password_reset_task(self, user_id, token):
         from apps.accounts.models import User
 
         user = User.objects.get(id=user_id)
-        reset_url = (
-            f"{getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')}"
-            f"/reset-password?token={token}"
-        )
+        reset_url = f"{getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')}" f"/reset-password?token={token}"
 
         send_mail(
             subject="Reset your LabTrack password",
@@ -98,7 +97,7 @@ def send_notification_task(self, notification_id):
         user = notification.recipient
 
         # --- In-app delivery ---
-        in_app_delivery = NotificationDelivery.objects.create(
+        NotificationDelivery.objects.create(
             notification=notification,
             channel=NotificationDelivery.CHANNEL_IN_APP,
             status=NotificationDelivery.STATUS_DELIVERED,
@@ -145,15 +144,11 @@ def send_appointment_reminder_task(self, appointment_id):
         from apps.appointments.models import Appointment
         from apps.notifications.models import Notification
 
-        appointment = Appointment.objects.select_related(
-            "patient__user", "laboratory"
-        ).get(id=appointment_id)
+        appointment = Appointment.objects.select_related("patient__user", "laboratory").get(id=appointment_id)
 
         patient_user = getattr(appointment.patient, "user", None)
         if not patient_user:
-            logger.warning(
-                "Appointment %s patient has no linked user account; skipping reminder.", appointment_id
-            )
+            logger.warning("Appointment %s patient has no linked user account; skipping reminder.", appointment_id)
             return
 
         notification = Notification.objects.create(
@@ -187,12 +182,12 @@ def send_critical_result_alert_task(self, result_id):
     Alert lab staff and the ordering pathologist about a critical test result.
     """
     try:
-        from apps.results.models import TestResult
         from apps.notifications.models import Notification
+        from apps.results.models import TestResult
 
-        result = TestResult.objects.select_related(
-            "laboratory", "test", "performed_by", "test_order__patient"
-        ).get(id=result_id)
+        result = TestResult.objects.select_related("laboratory", "test", "performed_by", "test_order__patient").get(
+            id=result_id
+        )
 
         if not result.is_critical:
             return

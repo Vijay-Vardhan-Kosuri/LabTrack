@@ -2,9 +2,10 @@
 LabTrack Equipment Models
 Tracks lab instruments, their maintenance schedules, and calibration records.
 """
-from decimal import Decimal
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
@@ -32,9 +33,7 @@ class Equipment(UUIDTimestampedModel):
         (STATUS_DECOMMISSIONED, "Decommissioned"),
     ]
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="equipment_items"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="equipment_items")
     department = models.ForeignKey(
         "laboratory.Department",
         null=True,
@@ -88,9 +87,7 @@ class EquipmentMaintenance(UUIDTimestampedModel):
         (STATUS_CANCELLED, "Cancelled"),
     ]
 
-    equipment = models.ForeignKey(
-        Equipment, on_delete=models.CASCADE, related_name="maintenance_records"
-    )
+    equipment = models.ForeignKey(Equipment, on_delete=models.CASCADE, related_name="maintenance_records")
     maintenance_type = models.CharField(max_length=20, choices=MAINTENANCE_TYPE_CHOICES)
     performed_by = models.CharField(max_length=200, blank=True)  # External vendor name
     performed_by_user = models.ForeignKey(
@@ -103,9 +100,7 @@ class EquipmentMaintenance(UUIDTimestampedModel):
     performed_at = models.DateTimeField(default=timezone.now)
     next_due_at = models.DateTimeField(null=True, blank=True)
     description = models.TextField(blank=True)
-    cost = models.DecimalField(
-        max_digits=12, decimal_places=2, null=True, blank=True
-    )
+    cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=STATUS_SCHEDULED)
 
     class Meta:
@@ -127,9 +122,7 @@ class EquipmentCalibration(UUIDTimestampedModel):
         ("failed", "Failed"),
     ]
 
-    equipment = models.ForeignKey(
-        Equipment, on_delete=models.CASCADE, related_name="calibrations"
-    )
+    equipment = models.ForeignKey(Equipment, on_delete=models.CASCADE, related_name="calibrations")
     calibrated_by = models.CharField(max_length=200)
     calibration_date = models.DateField()
     next_calibration_date = models.DateField()
@@ -145,6 +138,4 @@ class EquipmentCalibration(UUIDTimestampedModel):
         ]
 
     def __str__(self):
-        return (
-            f"{self.equipment.equipment_code} calibration {self.calibration_date} – {self.result}"
-        )
+        return f"{self.equipment.equipment_code} calibration {self.calibration_date} – {self.result}"

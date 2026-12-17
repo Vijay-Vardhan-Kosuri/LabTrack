@@ -1,13 +1,15 @@
 """
 LabTrack Patient Models
 """
+
 from django.db import models
-from django.utils import timezone
-from apps.core.models import UUIDTimestampedModel, FullBaseModel
+
+from apps.core.models import UUIDTimestampedModel
 
 
 class Patient(UUIDTimestampedModel):
     """Core patient demographic record."""
+
     GENDER_MALE = "male"
     GENDER_FEMALE = "female"
     GENDER_OTHER = "other"
@@ -18,18 +20,20 @@ class Patient(UUIDTimestampedModel):
     ]
 
     BLOOD_GROUP_CHOICES = [
-        ("A+", "A+"), ("A-", "A-"),
-        ("B+", "B+"), ("B-", "B-"),
-        ("AB+", "AB+"), ("AB-", "AB-"),
-        ("O+", "O+"), ("O-", "O-"),
+        ("A+", "A+"),
+        ("A-", "A-"),
+        ("B+", "B+"),
+        ("B-", "B-"),
+        ("AB+", "AB+"),
+        ("AB-", "AB-"),
+        ("O+", "O+"),
+        ("O-", "O-"),
         ("unknown", "Unknown"),
     ]
 
     # Identification
     patient_id = models.CharField(max_length=30, unique=True, db_index=True)
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="patients"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="patients")
     user = models.OneToOneField(
         "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="patient_profile"
     )
@@ -84,11 +88,13 @@ class Patient(UUIDTimestampedModel):
     @property
     def age(self):
         from apps.core.utils import calculate_age
+
         return calculate_age(self.date_of_birth)
 
 
 class PatientMedicalInformation(UUIDTimestampedModel):
     """Medical history and clinical details for a patient."""
+
     patient = models.OneToOneField(Patient, on_delete=models.CASCADE, related_name="medical_info")
     allergies = models.TextField(blank=True)
     chronic_conditions = models.TextField(blank=True)
@@ -116,9 +122,8 @@ class PatientMedicalInformation(UUIDTimestampedModel):
 
 class Doctor(UUIDTimestampedModel):
     """Referring doctor information."""
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="doctors"
-    )
+
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="doctors")
     name = models.CharField(max_length=150)
     specialization = models.CharField(max_length=100, blank=True)
     phone = models.CharField(max_length=20, blank=True)

@@ -1,10 +1,11 @@
 """
 LabTrack Billing Serializers
 """
-import uuid
+
 from decimal import Decimal
-from django.utils import timezone
+
 from rest_framework import serializers
+
 from .models import Invoice, InvoiceItem, Payment, Refund, TaxConfiguration
 
 
@@ -28,8 +29,16 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = [
-            "id", "invoice", "payment_reference", "amount", "payment_method",
-            "status", "transaction_id", "notes", "recorded_by", "paid_at",
+            "id",
+            "invoice",
+            "payment_reference",
+            "amount",
+            "payment_method",
+            "status",
+            "transaction_id",
+            "notes",
+            "recorded_by",
+            "paid_at",
         ]
         read_only_fields = ["id", "payment_reference", "recorded_by", "paid_at"]
 
@@ -38,8 +47,16 @@ class RefundSerializer(serializers.ModelSerializer):
     class Meta:
         model = Refund
         fields = [
-            "id", "payment", "refund_reference", "amount", "reason",
-            "status", "requested_by", "approved_by", "processed_at", "notes",
+            "id",
+            "payment",
+            "refund_reference",
+            "amount",
+            "reason",
+            "status",
+            "requested_by",
+            "approved_by",
+            "processed_at",
+            "notes",
         ]
         read_only_fields = ["id", "refund_reference", "requested_by", "processed_at"]
 
@@ -52,17 +69,36 @@ class InvoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invoice
         fields = [
-            "id", "invoice_number", "laboratory", "patient", "patient_name",
-            "test_order", "created_by",
-            "subtotal", "discount_amount", "discount_reason",
-            "tax_amount", "total_amount", "amount_paid", "amount_due",
-            "status", "due_date", "notes",
-            "invoice_items", "payments",
-            "created_at", "updated_at",
+            "id",
+            "invoice_number",
+            "laboratory",
+            "patient",
+            "patient_name",
+            "test_order",
+            "created_by",
+            "subtotal",
+            "discount_amount",
+            "discount_reason",
+            "tax_amount",
+            "total_amount",
+            "amount_paid",
+            "amount_due",
+            "status",
+            "due_date",
+            "notes",
+            "invoice_items",
+            "payments",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = [
-            "id", "invoice_number", "created_by", "amount_paid", "amount_due",
-            "created_at", "updated_at",
+            "id",
+            "invoice_number",
+            "created_by",
+            "amount_paid",
+            "amount_due",
+            "created_at",
+            "updated_at",
         ]
 
 
@@ -72,13 +108,19 @@ class InvoiceListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invoice
         fields = [
-            "id", "invoice_number", "patient_name", "total_amount",
-            "amount_due", "status", "created_at",
+            "id",
+            "invoice_number",
+            "patient_name",
+            "total_amount",
+            "amount_due",
+            "status",
+            "created_at",
         ]
 
 
 class RecordPaymentSerializer(serializers.Serializer):
     """Record a payment against an invoice."""
+
     amount = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
     payment_method = serializers.ChoiceField(choices=Payment.METHOD_CHOICES)
     transaction_id = serializers.CharField(max_length=100, required=False, allow_blank=True)

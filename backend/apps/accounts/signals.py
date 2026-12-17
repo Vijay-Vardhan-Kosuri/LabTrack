@@ -1,9 +1,12 @@
 """
 LabTrack Accounts Signals
 """
+
 import logging
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+
 from .models import User
 
 logger = logging.getLogger("apps.accounts")

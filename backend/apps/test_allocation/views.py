@@ -1,23 +1,27 @@
 """
 LabTrack Test Allocation Views
 """
+
 import logging
+
 from django.utils import timezone
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.accounts.constants import Role
+from apps.core.permissions import IsLabAdmin, IsLabStaff, IsLabTechnician
 
 from .models import TestAllocation
 from .serializers import (
-    TestAllocationSerializer,
-    TestAllocationListSerializer,
     AssignTechnicianSerializer,
+    TestAllocationListSerializer,
+    TestAllocationSerializer,
 )
-from apps.core.permissions import IsLabAdmin, IsLabTechnician, IsLabStaff
-from apps.accounts.constants import Role
 
 logger = logging.getLogger("apps.test_allocation")
 
@@ -54,8 +58,13 @@ class TestAllocationViewSet(viewsets.ModelViewSet):
         user = self.request.user
 
         qs = TestAllocation.objects.select_related(
-            "laboratory", "test_order", "test_order_item",
-            "sample", "assigned_to", "assigned_by", "department",
+            "laboratory",
+            "test_order",
+            "test_order_item",
+            "sample",
+            "assigned_to",
+            "assigned_by",
+            "department",
         )
 
         if user.has_role(Role.SUPER_ADMIN):
@@ -65,9 +74,7 @@ class TestAllocationViewSet(viewsets.ModelViewSet):
         if user.has_role(Role.LAB_TECHNICIAN) and not user.has_any_role([Role.LAB_ADMIN, Role.PATHOLOGIST]):
             return qs.filter(assigned_to=user)
 
-        lab_ids = list(
-            user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-        )
+        lab_ids = list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
         return qs.filter(laboratory__in=lab_ids)
 
     # ------------------------------------------------------------------ #
@@ -87,6 +94,7 @@ class TestAllocationViewSet(viewsets.ModelViewSet):
             )
 
         from apps.accounts.models import User
+
         try:
             technician = User.objects.get(id=serializer.validated_data["user_id"])
         except User.DoesNotExist:
@@ -166,12 +174,19 @@ class TestAllocationViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated, IsLabTechnician])
     def my_queue(self, request):
         """Return the current technician's pending and in-progress allocations."""
-        qs = TestAllocation.objects.filter(
-            assigned_to=request.user,
-            status__in=[TestAllocation.STATUS_ASSIGNED, TestAllocation.STATUS_IN_PROGRESS],
-        ).select_related(
-            "laboratory", "test_order", "test_order_item", "sample",
-        ).order_by("priority", "created_at")
+        qs = (
+            TestAllocation.objects.filter(
+                assigned_to=request.user,
+                status__in=[TestAllocation.STATUS_ASSIGNED, TestAllocation.STATUS_IN_PROGRESS],
+            )
+            .select_related(
+                "laboratory",
+                "test_order",
+                "test_order_item",
+                "sample",
+            )
+            .order_by("priority", "created_at")
+        )
 
         serializer = TestAllocationListSerializer(qs, many=True)
         return Response({"success": True, "data": serializer.data}, status=status.HTTP_200_OK)

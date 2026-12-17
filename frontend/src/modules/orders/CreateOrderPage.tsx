@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Plus, Trash2, Search } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -19,7 +19,6 @@ interface CartItem {
 
 export default function CreateOrderPage() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
   const [step, setStep] = useState(1)
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
   const [patientSearch, setPatientSearch] = useState('')

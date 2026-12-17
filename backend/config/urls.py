@@ -1,16 +1,21 @@
 """
 LabTrack URL Configuration
 """
-from django.contrib import admin
-from django.urls import path, include
+
 from django.conf import settings
 from django.conf.urls.static import static
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
+from django.contrib import admin
+from django.urls import include, path
+
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
+)
 
 urlpatterns = [
     # Django admin
     path("admin/", admin.site.urls),
-
     # API v1
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/patients/", include("apps.patients.urls")),
@@ -30,7 +35,6 @@ urlpatterns = [
     path("api/v1/audit/", include("apps.audit.urls")),
     path("api/v1/analytics/", include("apps.analytics.urls")),
     path("api/v1/administration/", include("apps.administration.urls")),
-
     # API documentation
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
@@ -40,6 +44,7 @@ urlpatterns = [
 if settings.DEBUG:
     try:
         import debug_toolbar
+
         urlpatterns = [
             path("__debug__/", include(debug_toolbar.urls)),
         ] + urlpatterns

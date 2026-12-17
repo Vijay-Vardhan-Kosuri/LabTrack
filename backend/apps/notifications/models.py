@@ -2,8 +2,10 @@
 LabTrack Notifications Models
 In-app notifications with multi-channel delivery tracking.
 """
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
@@ -21,9 +23,7 @@ class Notification(UUIDTimestampedModel):
         ("system_alert", "System Alert"),
     ]
 
-    recipient = models.ForeignKey(
-        "accounts.User", on_delete=models.CASCADE, related_name="notifications"
-    )
+    recipient = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="notifications")
     laboratory = models.ForeignKey(
         "laboratory.Laboratory",
         null=True,
@@ -82,9 +82,7 @@ class NotificationDelivery(UUIDTimestampedModel):
         (STATUS_FAILED, "Failed"),
     ]
 
-    notification = models.ForeignKey(
-        Notification, on_delete=models.CASCADE, related_name="deliveries"
-    )
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE, related_name="deliveries")
     channel = models.CharField(max_length=10, choices=CHANNEL_CHOICES)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=STATUS_PENDING)
     provider_response = models.TextField(blank=True)

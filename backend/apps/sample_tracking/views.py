@@ -1,15 +1,17 @@
 """
 LabTrack Sample Tracking Views
 """
-from rest_framework import viewsets, mixins
-from rest_framework.permissions import IsAuthenticated
+
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import mixins, viewsets
 from rest_framework.filters import OrderingFilter
+from rest_framework.permissions import IsAuthenticated
+
+from apps.accounts.constants import Role
+from apps.core.permissions import IsLabStaff
 
 from .models import SampleTrackingEvent
 from .serializers import SampleTrackingEventSerializer
-from apps.core.permissions import IsLabStaff
-from apps.accounts.constants import Role
 
 
 class SampleTrackingEventViewSet(
@@ -37,7 +39,5 @@ class SampleTrackingEventViewSet(
         if user.has_role(Role.SUPER_ADMIN):
             return qs
 
-        lab_ids = list(
-            user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-        )
+        lab_ids = list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
         return qs.filter(sample__laboratory__in=lab_ids)

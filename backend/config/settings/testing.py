@@ -1,7 +1,9 @@
 """
 LabTrack Test Settings
 """
+
 import os
+
 from .base import *  # noqa
 
 DEBUG = False

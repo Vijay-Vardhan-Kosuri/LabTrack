@@ -2,6 +2,7 @@
 Management command to seed default roles, permissions, and role-permission mappings.
 Idempotent: safe to run multiple times.
 """
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -45,8 +46,4 @@ class Command(BaseCommand):
                         defaults={"is_active": True},
                     )
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Seeded {len(perm_map)} permissions and {len(Role.CHOICES)} roles."
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(f"Seeded {len(perm_map)} permissions and {len(Role.CHOICES)} roles."))

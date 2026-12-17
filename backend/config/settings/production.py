@@ -1,6 +1,11 @@
 """
 LabTrack Production Settings
 """
+
+import sentry_sdk
+from decouple import config
+from sentry_sdk.integrations.django import DjangoIntegration
+
 from .base import *  # noqa
 
 DEBUG = False
@@ -23,10 +28,6 @@ MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")  # noqa
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # Sentry error tracking
-import sentry_sdk
-from sentry_sdk.integrations.django import DjangoIntegration
-from decouple import config
-
 SENTRY_DSN = config("SENTRY_DSN", default="")
 if SENTRY_DSN:
     sentry_sdk.init(

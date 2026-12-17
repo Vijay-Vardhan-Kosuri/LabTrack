@@ -2,8 +2,10 @@
 LabTrack Results Models
 Stores diagnostic test results with full audit trail and review workflow.
 """
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 
@@ -43,21 +45,11 @@ class TestResult(UUIDTimestampedModel):
         ("critical_high", "Critical High"),
     ]
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="test_results"
-    )
-    test_order = models.ForeignKey(
-        "test_catalog.TestOrder", on_delete=models.PROTECT, related_name="results"
-    )
-    test_order_item = models.ForeignKey(
-        "test_catalog.TestOrderItem", on_delete=models.PROTECT, related_name="results"
-    )
-    test = models.ForeignKey(
-        "test_catalog.DiagnosticTest", on_delete=models.PROTECT, related_name="results"
-    )
-    sample = models.ForeignKey(
-        "sample_collection.Sample", on_delete=models.PROTECT, related_name="results"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="test_results")
+    test_order = models.ForeignKey("test_catalog.TestOrder", on_delete=models.PROTECT, related_name="results")
+    test_order_item = models.ForeignKey("test_catalog.TestOrderItem", on_delete=models.PROTECT, related_name="results")
+    test = models.ForeignKey("test_catalog.DiagnosticTest", on_delete=models.PROTECT, related_name="results")
+    sample = models.ForeignKey("sample_collection.Sample", on_delete=models.PROTECT, related_name="results")
     performed_by = models.ForeignKey(
         "accounts.User",
         null=True,
@@ -67,9 +59,7 @@ class TestResult(UUIDTimestampedModel):
     )
 
     # Workflow
-    status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True
-    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
 
     # Result values
     result_value = models.TextField(blank=True)
@@ -80,9 +70,7 @@ class TestResult(UUIDTimestampedModel):
     # Abnormality
     is_abnormal = models.BooleanField(default=False)
     is_critical = models.BooleanField(default=False)
-    abnormality_indicator = models.CharField(
-        max_length=15, choices=ABNORMALITY_CHOICES, blank=True, default=""
-    )
+    abnormality_indicator = models.CharField(max_length=15, choices=ABNORMALITY_CHOICES, blank=True, default="")
 
     # Notes
     technician_remarks = models.TextField(blank=True)
@@ -131,9 +119,7 @@ class ResultVersion(UUIDTimestampedModel):
     version_number = models.PositiveIntegerField()
     result_value = models.TextField()
     result_numeric = models.DecimalField(max_digits=15, decimal_places=4, null=True, blank=True)
-    changed_by = models.ForeignKey(
-        "accounts.User", on_delete=models.PROTECT, related_name="result_version_changes"
-    )
+    changed_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="result_version_changes")
     changed_at = models.DateTimeField(default=timezone.now)
     change_reason = models.TextField(blank=True)
 
@@ -160,9 +146,7 @@ class ResultReview(UUIDTimestampedModel):
     ]
 
     result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name="reviews")
-    reviewed_by = models.ForeignKey(
-        "accounts.User", on_delete=models.PROTECT, related_name="result_reviews"
-    )
+    reviewed_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="result_reviews")
     action = models.CharField(max_length=25, choices=ACTION_CHOICES)
     comments = models.TextField(blank=True)
     reviewed_at = models.DateTimeField(default=timezone.now)

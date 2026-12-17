@@ -1,12 +1,15 @@
 """
 LabTrack Custom Exception Handling
 """
+
 import logging
-from rest_framework.views import exception_handler
-from rest_framework.response import Response
-from rest_framework import status
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404
+
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import exception_handler
 
 logger = logging.getLogger("apps.core")
 
@@ -69,6 +72,7 @@ def _get_error_code(status_code):
 
 class LabTrackException(Exception):
     """Base exception for LabTrack business logic errors."""
+
     default_message = "An error occurred."
     default_code = "labtrack_error"
     status_code = status.HTTP_400_BAD_REQUEST
@@ -81,18 +85,21 @@ class LabTrackException(Exception):
 
 class BusinessRuleViolation(LabTrackException):
     """Raised when a business rule is violated."""
+
     default_message = "This operation violates a business rule."
     default_code = "business_rule_violation"
 
 
 class InvalidStatusTransition(LabTrackException):
     """Raised when an invalid state transition is attempted."""
+
     default_message = "This status transition is not allowed."
     default_code = "invalid_status_transition"
 
 
 class PermissionDenied(LabTrackException):
     """Raised when a user lacks permission for an operation."""
+
     default_message = "You do not have permission to perform this action."
     default_code = "permission_denied"
     status_code = status.HTTP_403_FORBIDDEN
@@ -100,6 +107,7 @@ class PermissionDenied(LabTrackException):
 
 class DuplicateRecord(LabTrackException):
     """Raised when a duplicate record is detected."""
+
     default_message = "A record with these details already exists."
     default_code = "duplicate_record"
     status_code = status.HTTP_409_CONFLICT

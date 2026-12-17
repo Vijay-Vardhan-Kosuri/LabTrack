@@ -2,14 +2,18 @@
 LabTrack Test Catalog Models
 Diagnostic test definitions, categories, packages, reference ranges, and test orders.
 """
+
 from decimal import Decimal
-from django.db import models
+
 from django.core.validators import MinValueValidator
+from django.db import models
+
 from apps.core.models import UUIDTimestampedModel
 
 
 class TestCategory(UUIDTimestampedModel):
     """Category grouping for diagnostic tests."""
+
     CATEGORY_CHOICES = [
         ("hematology", "Hematology"),
         ("biochemistry", "Biochemistry"),
@@ -23,9 +27,7 @@ class TestCategory(UUIDTimestampedModel):
         ("cytology", "Cytology"),
         ("other", "Other"),
     ]
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="test_categories"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="test_categories")
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20)
     category_type = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default="other")
@@ -44,20 +46,27 @@ class TestCategory(UUIDTimestampedModel):
 
 class DiagnosticTest(UUIDTimestampedModel):
     """An individual diagnostic test definition."""
+
     SAMPLE_TYPE_CHOICES = [
-        ("blood", "Blood"), ("serum", "Serum"), ("plasma", "Plasma"),
-        ("urine", "Urine"), ("stool", "Stool"), ("swab", "Swab"),
-        ("csf", "CSF"), ("sputum", "Sputum"), ("tissue", "Tissue"),
+        ("blood", "Blood"),
+        ("serum", "Serum"),
+        ("plasma", "Plasma"),
+        ("urine", "Urine"),
+        ("stool", "Stool"),
+        ("swab", "Swab"),
+        ("csf", "CSF"),
+        ("sputum", "Sputum"),
+        ("tissue", "Tissue"),
         ("other", "Other"),
     ]
     RESULT_TYPE_CHOICES = [
-        ("numeric", "Numeric"), ("text", "Text"), ("qualitative", "Qualitative"),
+        ("numeric", "Numeric"),
+        ("text", "Text"),
+        ("qualitative", "Qualitative"),
         ("panel", "Panel"),
     ]
 
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="diagnostic_tests"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="diagnostic_tests")
     category = models.ForeignKey(TestCategory, on_delete=models.PROTECT, related_name="tests")
     department = models.ForeignKey(
         "laboratory.Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="tests"
@@ -103,6 +112,7 @@ class ReferenceRange(UUIDTimestampedModel):
     Ranges can vary by age group, gender, and unit.
     These are laboratory-configured values and do not represent universal medical standards.
     """
+
     GENDER_CHOICES = [("male", "Male"), ("female", "Female"), ("all", "All")]
 
     test = models.ForeignKey(DiagnosticTest, on_delete=models.CASCADE, related_name="reference_ranges")
@@ -129,15 +139,16 @@ class ReferenceRange(UUIDTimestampedModel):
 
 class TestPackage(UUIDTimestampedModel):
     """A bundle of tests sold together at a package price."""
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.CASCADE, related_name="test_packages"
-    )
+
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.CASCADE, related_name="test_packages")
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=20)
     description = models.TextField(blank=True)
     tests = models.ManyToManyField(DiagnosticTest, through="TestPackageItem", related_name="packages")
     individual_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
-    package_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.00"))])
+    package_price = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.00"))]
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -163,8 +174,10 @@ class TestPackageItem(UUIDTimestampedModel):
 
 # ─── TEST ORDER ───────────────────────────────────────────────────────────────
 
+
 class TestOrder(UUIDTimestampedModel):
     """A diagnostic test order placed for a patient."""
+
     STATUS_PENDING = "pending"
     STATUS_CONFIRMED = "confirmed"
     STATUS_SAMPLE_COLLECTION = "sample_collection"
@@ -190,18 +203,12 @@ class TestOrder(UUIDTimestampedModel):
     ]
 
     order_id = models.CharField(max_length=30, unique=True, db_index=True)
-    laboratory = models.ForeignKey(
-        "laboratory.Laboratory", on_delete=models.PROTECT, related_name="test_orders"
-    )
-    patient = models.ForeignKey(
-        "patients.Patient", on_delete=models.PROTECT, related_name="test_orders"
-    )
+    laboratory = models.ForeignKey("laboratory.Laboratory", on_delete=models.PROTECT, related_name="test_orders")
+    patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="test_orders")
     referring_doctor = models.ForeignKey(
         "patients.Doctor", null=True, blank=True, on_delete=models.SET_NULL, related_name="test_orders"
     )
-    created_by = models.ForeignKey(
-        "accounts.User", null=True, on_delete=models.SET_NULL, related_name="created_orders"
-    )
+    created_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL, related_name="created_orders")
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default=PRIORITY_ROUTINE)
@@ -231,7 +238,6 @@ class TestOrder(UUIDTimestampedModel):
 
     def recalculate_totals(self):
         """Recompute subtotal and total from order items."""
-        from decimal import Decimal as D
         subtotal = sum(item.unit_price * item.quantity for item in self.items.all())
         self.subtotal = subtotal
         self.total_amount = subtotal - self.discount_amount
@@ -240,6 +246,7 @@ class TestOrder(UUIDTimestampedModel):
 
 class TestOrderItem(UUIDTimestampedModel):
     """A single test or package within a test order."""
+
     ITEM_TYPE_TEST = "test"
     ITEM_TYPE_PACKAGE = "package"
     ITEM_TYPE_CHOICES = [

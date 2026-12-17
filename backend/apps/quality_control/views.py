@@ -1,18 +1,21 @@
 """
 LabTrack Quality Control Views
 """
+
 import logging
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.accounts.constants import Role
+from apps.core.permissions import IsLabAdmin, IsLabStaff, IsLabTechnician
 
 from .models import ControlMaterial, QCRecord, QCRule
 from .serializers import ControlMaterialSerializer, QCRecordSerializer, QCRuleSerializer
-from apps.core.permissions import IsLabAdmin, IsLabTechnician, IsLabStaff
-from apps.accounts.constants import Role
 
 logger = logging.getLogger("apps.quality_control")
 
@@ -20,9 +23,7 @@ logger = logging.getLogger("apps.quality_control")
 def _get_lab_ids(user):
     if user.has_role(Role.SUPER_ADMIN):
         return None
-    return list(
-        user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-    )
+    return list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
 
 class ControlMaterialViewSet(viewsets.ModelViewSet):
@@ -67,9 +68,7 @@ class QCRecordViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         lab_ids = _get_lab_ids(self.request.user)
-        qs = QCRecord.objects.select_related(
-            "laboratory", "test", "equipment", "control_material", "performed_by"
-        )
+        qs = QCRecord.objects.select_related("laboratory", "test", "equipment", "control_material", "performed_by")
         if lab_ids is None:
             return qs
         return qs.filter(laboratory__in=lab_ids)

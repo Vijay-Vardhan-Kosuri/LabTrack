@@ -2,11 +2,13 @@
 LabTrack Administration Views
 Super-admin endpoints for system-wide configuration.
 """
+
 import logging
-from rest_framework.views import APIView
-from rest_framework.response import Response
+
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.permissions import IsSuperAdmin
 
@@ -22,6 +24,7 @@ def _get_or_create_system_lab():
     Creates it if it does not exist yet.
     """
     from apps.laboratory.models import Laboratory
+
     lab, _ = Laboratory.objects.get_or_create(
         code=_SYSTEM_LAB_CODE,
         defaults={
@@ -48,6 +51,7 @@ class SystemConfigView(APIView):
 
     def get(self, request):
         from apps.laboratory.models import LaboratorySettings
+
         lab = _get_or_create_system_lab()
         settings_qs = LaboratorySettings.objects.filter(laboratory=lab)
         data = {s.key: s.value for s in settings_qs}

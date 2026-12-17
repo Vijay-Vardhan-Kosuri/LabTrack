@@ -1,22 +1,25 @@
 """
 LabTrack Equipment Views
 """
-import logging
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import Equipment, EquipmentMaintenance, EquipmentCalibration
-from .serializers import (
-    EquipmentSerializer,
-    EquipmentMaintenanceSerializer,
-    EquipmentCalibrationSerializer,
-)
-from apps.core.permissions import IsLabAdmin, IsLabStaff
+import logging
+
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
 from apps.accounts.constants import Role
+from apps.core.permissions import IsLabAdmin, IsLabStaff
+
+from .models import Equipment, EquipmentCalibration, EquipmentMaintenance
+from .serializers import (
+    EquipmentCalibrationSerializer,
+    EquipmentMaintenanceSerializer,
+    EquipmentSerializer,
+)
 
 logger = logging.getLogger("apps.equipment")
 
@@ -24,9 +27,7 @@ logger = logging.getLogger("apps.equipment")
 def _get_lab_ids(user):
     if user.has_role(Role.SUPER_ADMIN):
         return None
-    return list(
-        user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-    )
+    return list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
 
 class EquipmentViewSet(viewsets.ModelViewSet):
@@ -40,8 +41,15 @@ class EquipmentViewSet(viewsets.ModelViewSet):
     ordering = ["name"]
 
     def get_permissions(self):
-        if self.action in ["create", "update", "partial_update", "destroy",
-                            "mark_maintenance", "mark_active", "record_calibration"]:
+        if self.action in [
+            "create",
+            "update",
+            "partial_update",
+            "destroy",
+            "mark_maintenance",
+            "mark_active",
+            "record_calibration",
+        ]:
             return [IsAuthenticated(), IsLabAdmin()]
         return [IsAuthenticated(), IsLabStaff()]
 

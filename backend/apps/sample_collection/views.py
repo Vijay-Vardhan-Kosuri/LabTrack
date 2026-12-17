@@ -1,26 +1,30 @@
 """
 LabTrack Sample Collection Views
 """
-import uuid
-import logging
-from django.utils import timezone
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import Sample, SampleRejection, SampleLabel
-from .serializers import (
-    SampleSerializer,
-    SampleListSerializer,
-    SampleCollectionSerializer,
-    SampleRejectionSerializer,
-    SampleLabelSerializer,
-)
-from apps.core.permissions import IsPhlebotomist, IsLabStaff, IsLabAdmin
+import logging
+import uuid
+
+from django.utils import timezone
+
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
 from apps.accounts.constants import Role
+from apps.core.permissions import IsLabAdmin, IsLabStaff, IsPhlebotomist
+
+from .models import Sample, SampleLabel, SampleRejection
+from .serializers import (
+    SampleCollectionSerializer,
+    SampleLabelSerializer,
+    SampleListSerializer,
+    SampleRejectionSerializer,
+    SampleSerializer,
+)
 
 logger = logging.getLogger("apps.sample_collection")
 
@@ -29,9 +33,7 @@ def _get_lab_ids(user):
     """Return laboratory IDs that this user belongs to."""
     if user.has_role(Role.SUPER_ADMIN):
         return None  # all labs
-    return list(
-        user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-    )
+    return list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
 
 class SampleViewSet(viewsets.ModelViewSet):
@@ -326,11 +328,13 @@ class SampleViewSet(viewsets.ModelViewSet):
         )
 
 
-def _create_tracking_event(sample, event_type, from_status, to_status,
-                            performed_by, notes="", location="", metadata=None):
+def _create_tracking_event(
+    sample, event_type, from_status, to_status, performed_by, notes="", location="", metadata=None
+):
     """Helper: create a SampleTrackingEvent without circular import."""
     try:
         from apps.sample_tracking.models import SampleTrackingEvent
+
         SampleTrackingEvent.objects.create(
             sample=sample,
             event_type=event_type,

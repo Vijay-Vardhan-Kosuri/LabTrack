@@ -1,7 +1,9 @@
 """
 LabTrack Quality Control Serializers
 """
+
 from rest_framework import serializers
+
 from .models import ControlMaterial, QCRecord, QCRule
 
 
@@ -12,10 +14,21 @@ class ControlMaterialSerializer(serializers.ModelSerializer):
     class Meta:
         model = ControlMaterial
         fields = [
-            "id", "laboratory", "name", "lot_number", "manufacturer",
-            "expiry_date", "is_expired", "level", "level_display",
-            "target_mean", "target_sd", "unit", "is_active",
-            "created_at", "updated_at",
+            "id",
+            "laboratory",
+            "name",
+            "lot_number",
+            "manufacturer",
+            "expiry_date",
+            "is_expired",
+            "level",
+            "level_display",
+            "target_mean",
+            "target_sd",
+            "unit",
+            "is_active",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = ["id", "is_expired", "created_at", "updated_at"]
 
@@ -27,11 +40,23 @@ class QCRecordSerializer(serializers.ModelSerializer):
     class Meta:
         model = QCRecord
         fields = [
-            "id", "laboratory", "test", "equipment", "control_material",
-            "performed_by", "performed_by_name", "performed_at",
-            "observed_value", "passed", "deviation_from_mean",
-            "notes", "corrective_action", "status", "status_display",
-            "created_at", "updated_at",
+            "id",
+            "laboratory",
+            "test",
+            "equipment",
+            "control_material",
+            "performed_by",
+            "performed_by_name",
+            "performed_at",
+            "observed_value",
+            "passed",
+            "deviation_from_mean",
+            "notes",
+            "corrective_action",
+            "status",
+            "status_display",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = ["id", "passed", "deviation_from_mean", "created_at", "updated_at"]
 
@@ -63,8 +88,15 @@ class QCRuleSerializer(serializers.ModelSerializer):
     class Meta:
         model = QCRule
         fields = [
-            "id", "laboratory", "test", "name", "rule_type",
-            "threshold_value", "is_active", "description",
-            "created_at", "updated_at",
+            "id",
+            "laboratory",
+            "test",
+            "name",
+            "rule_type",
+            "threshold_value",
+            "is_active",
+            "description",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]

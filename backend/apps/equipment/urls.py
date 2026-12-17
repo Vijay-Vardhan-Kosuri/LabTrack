@@ -1,6 +1,12 @@
-from django.urls import path, include
+from django.urls import include, path
+
 from rest_framework.routers import DefaultRouter
-from .views import EquipmentViewSet, EquipmentMaintenanceViewSet, EquipmentCalibrationViewSet
+
+from .views import (
+    EquipmentCalibrationViewSet,
+    EquipmentMaintenanceViewSet,
+    EquipmentViewSet,
+)
 
 router = DefaultRouter()
 router.register(r"", EquipmentViewSet, basename="equipment")

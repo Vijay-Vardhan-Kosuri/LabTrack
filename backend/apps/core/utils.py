@@ -2,12 +2,14 @@
 LabTrack Core Utilities
 Shared helper functions used across the application.
 """
-import uuid
+
 import hashlib
 import hmac
-import string
 import random
+import string
+import uuid
 from datetime import datetime
+
 from django.conf import settings
 from django.utils import timezone
 
@@ -65,11 +67,7 @@ def calculate_age(date_of_birth) -> int:
     today = timezone.now().date()
     if isinstance(date_of_birth, datetime):
         date_of_birth = date_of_birth.date()
-    return (
-        today.year
-        - date_of_birth.year
-        - ((today.month, today.day) < (date_of_birth.month, date_of_birth.day))
-    )
+    return today.year - date_of_birth.year - ((today.month, today.day) < (date_of_birth.month, date_of_birth.day))
 
 
 def mask_phone_number(phone: str) -> str:

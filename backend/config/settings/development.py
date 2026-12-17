@@ -1,9 +1,11 @@
 """
 LabTrack Development Settings
 """
+
 import importlib.util
 import os
 import socket
+
 from .base import *  # noqa
 
 DEBUG = True

@@ -1,8 +1,10 @@
 """
 LabTrack Reports Serializers
 """
+
 from rest_framework import serializers
-from .models import DiagnosticReport, ReportResult, ReportApproval
+
+from .models import DiagnosticReport, ReportApproval, ReportResult
 
 
 class ReportResultSerializer(serializers.ModelSerializer):
@@ -14,6 +16,7 @@ class ReportResultSerializer(serializers.ModelSerializer):
 
 class DiagnosticReportSerializer(serializers.ModelSerializer):
     """Full representation of a DiagnosticReport."""
+
     patient_name = serializers.SerializerMethodField(read_only=True)
     generated_by_name = serializers.SerializerMethodField(read_only=True)
     approved_by_name = serializers.SerializerMethodField(read_only=True)
@@ -25,23 +28,45 @@ class DiagnosticReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = DiagnosticReport
         fields = [
-            "id", "report_number", "laboratory", "patient", "patient_name",
-            "test_order", "status", "status_display",
-            "generated_by", "generated_by_name",
-            "approved_by", "approved_by_name", "approved_at",
-            "released_by", "released_by_name", "released_at",
-            "pathologist_remarks", "pdf_file", "pdf_generated_at",
-            "has_pdf", "verification_code", "is_critical",
+            "id",
+            "report_number",
+            "laboratory",
+            "patient",
+            "patient_name",
+            "test_order",
+            "status",
+            "status_display",
+            "generated_by",
+            "generated_by_name",
+            "approved_by",
+            "approved_by_name",
+            "approved_at",
+            "released_by",
+            "released_by_name",
+            "released_at",
+            "pathologist_remarks",
+            "pdf_file",
+            "pdf_generated_at",
+            "has_pdf",
+            "verification_code",
+            "is_critical",
             "report_results",
-            "created_at", "updated_at",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = [
-            "id", "report_number", "status",
-            "approved_by", "approved_at",
-            "released_by", "released_at",
-            "pdf_file", "pdf_generated_at",
+            "id",
+            "report_number",
+            "status",
+            "approved_by",
+            "approved_at",
+            "released_by",
+            "released_at",
+            "pdf_file",
+            "pdf_generated_at",
             "verification_code",
-            "created_at", "updated_at",
+            "created_at",
+            "updated_at",
         ]
 
     def get_patient_name(self, obj):
@@ -62,14 +87,22 @@ class DiagnosticReportSerializer(serializers.ModelSerializer):
 
 class DiagnosticReportListSerializer(serializers.ModelSerializer):
     """Minimal DiagnosticReport for list views."""
+
     patient_name = serializers.SerializerMethodField(read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
 
     class Meta:
         model = DiagnosticReport
         fields = [
-            "id", "report_number", "patient_name", "status", "status_display",
-            "is_critical", "approved_at", "released_at", "created_at",
+            "id",
+            "report_number",
+            "patient_name",
+            "status",
+            "status_display",
+            "is_critical",
+            "approved_at",
+            "released_at",
+            "created_at",
         ]
 
     def get_patient_name(self, obj):
@@ -78,15 +111,21 @@ class DiagnosticReportListSerializer(serializers.ModelSerializer):
 
 class ReportApprovalSerializer(serializers.ModelSerializer):
     """Report approval/rejection record."""
+
     performed_by_name = serializers.SerializerMethodField(read_only=True)
     action_display = serializers.CharField(source="get_action_display", read_only=True)
 
     class Meta:
         model = ReportApproval
         fields = [
-            "id", "report", "action", "action_display",
-            "performed_by", "performed_by_name",
-            "comments", "performed_at",
+            "id",
+            "report",
+            "action",
+            "action_display",
+            "performed_by",
+            "performed_by_name",
+            "comments",
+            "performed_at",
         ]
         read_only_fields = ["id", "performed_by", "performed_at"]
 

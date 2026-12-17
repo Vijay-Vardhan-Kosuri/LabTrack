@@ -1,21 +1,40 @@
 """
 LabTrack Laboratory Serializers
 """
+
 from rest_framework import serializers
-from .models import Laboratory, LaboratoryMembership, LaboratorySettings, Department
+
+from .models import Department, Laboratory, LaboratorySettings
 
 
 class LaboratorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Laboratory
         fields = [
-            "id", "name", "code", "registration_number",
-            "email", "phone", "alternate_phone", "website",
-            "address_line1", "address_line2", "city", "state", "pincode", "country",
-            "logo", "report_header", "report_footer",
-            "is_active", "timezone",
-            "accreditation_body", "accreditation_number", "accreditation_valid_until",
-            "created_at", "updated_at",
+            "id",
+            "name",
+            "code",
+            "registration_number",
+            "email",
+            "phone",
+            "alternate_phone",
+            "website",
+            "address_line1",
+            "address_line2",
+            "city",
+            "state",
+            "pincode",
+            "country",
+            "logo",
+            "report_header",
+            "report_footer",
+            "is_active",
+            "timezone",
+            "accreditation_body",
+            "accreditation_number",
+            "accreditation_valid_until",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 

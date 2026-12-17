@@ -3,10 +3,10 @@ LabTrack Django Base Settings
 Shared settings across all environments.
 """
 
-import os
-from pathlib import Path
 from datetime import timedelta
-from decouple import config, Csv
+from pathlib import Path
+
+from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 

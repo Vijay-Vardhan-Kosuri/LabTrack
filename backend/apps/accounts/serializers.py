@@ -1,28 +1,32 @@
 """
 LabTrack Accounts Serializers
 """
+
 from django.contrib.auth import authenticate
-from django.utils import timezone
-from datetime import timedelta
+
 from rest_framework import serializers
-from rest_framework_simplejwt.tokens import RefreshToken
-from .models import User, RoleModel, PermissionModel, UserRole, LoginHistory, PasswordResetToken
+
 from .constants import Role
-from apps.core.utils import generate_verification_token
+from .models import (
+    LoginHistory,
+    PasswordResetToken,
+    PermissionModel,
+    RoleModel,
+    User,
+    UserRole,
+)
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
     """Serializer for creating a new user account."""
+
     password = serializers.CharField(write_only=True, min_length=10)
     confirm_password = serializers.CharField(write_only=True)
     role = serializers.ChoiceField(choices=Role.CHOICES, write_only=True, required=False)
 
     class Meta:
         model = User
-        fields = [
-            "email", "first_name", "last_name", "phone",
-            "password", "confirm_password", "role"
-        ]
+        fields = ["email", "first_name", "last_name", "phone", "password", "confirm_password", "role"]
 
     def validate(self, data):
         if data["password"] != data.pop("confirm_password"):
@@ -42,6 +46,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
 class LoginSerializer(serializers.Serializer):
     """Serializer for user login."""
+
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
 
@@ -103,6 +108,7 @@ class LoginSerializer(serializers.Serializer):
 
 class UserProfileSerializer(serializers.ModelSerializer):
     """Read serializer for user profile data."""
+
     full_name = serializers.CharField(read_only=True)
     roles = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
@@ -110,9 +116,19 @@ class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "email", "first_name", "last_name", "full_name",
-            "phone", "profile_photo", "is_active", "is_email_verified",
-            "last_login", "created_at", "roles", "permissions",
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "full_name",
+            "phone",
+            "profile_photo",
+            "is_active",
+            "is_email_verified",
+            "last_login",
+            "created_at",
+            "roles",
+            "permissions",
         ]
         read_only_fields = ["id", "email", "created_at", "last_login", "is_email_verified"]
 
@@ -123,9 +139,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
         if obj.has_role(Role.SUPER_ADMIN):
             return ["*"]
         perms = set()
-        for user_role in obj.user_roles.filter(is_active=True).select_related(
-            "role"
-        ).prefetch_related("role__role_permissions__permission"):
+        for user_role in (
+            obj.user_roles.filter(is_active=True)
+            .select_related("role")
+            .prefetch_related("role__role_permissions__permission")
+        ):
             for rp in user_role.role.role_permissions.filter(is_active=True).select_related("permission"):
                 perms.add(rp.permission.codename)
         return list(perms)
@@ -141,6 +159,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
 class ChangePasswordSerializer(serializers.Serializer):
     """Serializer for password change."""
+
     current_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True, min_length=10)
     confirm_new_password = serializers.CharField(write_only=True)
@@ -159,11 +178,13 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     """Request a password reset email."""
+
     email = serializers.EmailField()
 
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
     """Confirm a password reset with token."""
+
     token = serializers.CharField()
     new_password = serializers.CharField(min_length=10)
     confirm_password = serializers.CharField()
@@ -195,6 +216,7 @@ class PermissionSerializer(serializers.ModelSerializer):
 
 class UserRoleAssignSerializer(serializers.Serializer):
     """Assign or remove a role from a user."""
+
     user_id = serializers.UUIDField()
     role_name = serializers.ChoiceField(choices=Role.CHOICES)
     laboratory_id = serializers.UUIDField(required=False, allow_null=True)
@@ -203,6 +225,7 @@ class UserRoleAssignSerializer(serializers.Serializer):
 
 class UserListSerializer(serializers.ModelSerializer):
     """Minimal user serializer for list views."""
+
     full_name = serializers.CharField(read_only=True)
     roles = serializers.SerializerMethodField()
 

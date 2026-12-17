@@ -1,10 +1,11 @@
 from django.urls import path
+
 from .views import (
-    SuperAdminDashboardView,
-    LabDashboardView,
-    TechnicianDashboardView,
-    PathologistDashboardView,
     AccountantDashboardView,
+    LabDashboardView,
+    PathologistDashboardView,
+    SuperAdminDashboardView,
+    TechnicianDashboardView,
 )
 
 urlpatterns = [

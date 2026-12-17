@@ -2,8 +2,10 @@
 LabTrack Sample Tracking Models
 Provides an immutable event log for every status transition a sample goes through.
 """
+
 from django.db import models
 from django.utils import timezone
+
 from apps.core.models import UUIDTimestampedModel
 
 

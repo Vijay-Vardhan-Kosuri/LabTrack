@@ -2,11 +2,13 @@
 LabTrack Reports Celery Tasks
 PDF generation for diagnostic reports using WeasyPrint or ReportLab fallback.
 """
+
 import io
-import os
 import logging
-from django.utils import timezone
+import os
+
 from django.conf import settings
+from django.utils import timezone
 
 from config.celery import app as celery_app
 
@@ -31,6 +33,7 @@ def _build_report_html(report):
         """
 
     pathologist_name = report.approved_by.full_name if report.approved_by else ""
+    report_date = (report.released_at or report.approved_at or report.created_at).strftime("%d %b %Y %H:%M")
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -63,7 +66,7 @@ def _build_report_html(report):
   <tr><td>Patient Name</td><td>{report.patient.full_name}</td></tr>
   <tr><td>Patient ID</td><td>{report.patient.patient_id}</td></tr>
   <tr><td>Order ID</td><td>{report.test_order.order_id}</td></tr>
-  <tr><td>Report Date</td><td>{(report.released_at or report.approved_at or report.created_at).strftime("%d %b %Y %H:%M")}</td></tr>
+  <tr><td>Report Date</td><td>{report_date}</td></tr>
   <tr><td>Verification Code</td><td>{report.verification_code}</td></tr>
 </table>
 <h3>Test Results</h3>
@@ -90,7 +93,14 @@ def _generate_reportlab_pdf(report, pdf_path):
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import mm
-    from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.platypus import (
+        Image,
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
 
     doc = SimpleDocTemplate(
         pdf_path,

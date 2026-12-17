@@ -1,24 +1,27 @@
 """
 LabTrack Reports Views
 """
-import logging
-from django.utils import timezone
-from django.http import FileResponse, Http404
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import DiagnosticReport, ReportResult, ReportApproval
-from .serializers import (
-    DiagnosticReportSerializer,
-    DiagnosticReportListSerializer,
-    ReportApprovalSerializer,
-)
-from apps.core.permissions import IsPathologist, IsLabAdmin, IsLabStaff
+import logging
+
+from django.http import FileResponse
+from django.utils import timezone
+
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+
 from apps.accounts.constants import Role
+from apps.core.permissions import IsLabAdmin, IsLabStaff, IsPathologist
+
+from .models import DiagnosticReport, ReportApproval, ReportResult
+from .serializers import (
+    DiagnosticReportListSerializer,
+    DiagnosticReportSerializer,
+)
 
 logger = logging.getLogger("apps.reports")
 
@@ -26,9 +29,7 @@ logger = logging.getLogger("apps.reports")
 def _get_lab_ids(user):
     if user.has_role(Role.SUPER_ADMIN):
         return None
-    return list(
-        user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True)
-    )
+    return list(user.laboratory_memberships.filter(is_active=True).values_list("laboratory_id", flat=True))
 
 
 class DiagnosticReportViewSet(viewsets.ModelViewSet):
@@ -65,8 +66,12 @@ class DiagnosticReportViewSet(viewsets.ModelViewSet):
         user = self.request.user
         lab_ids = _get_lab_ids(user)
         qs = DiagnosticReport.objects.select_related(
-            "laboratory", "patient", "test_order",
-            "generated_by", "approved_by", "released_by",
+            "laboratory",
+            "patient",
+            "test_order",
+            "generated_by",
+            "approved_by",
+            "released_by",
         ).prefetch_related("report_results__result__test")
         if lab_ids is None:
             return qs
@@ -82,8 +87,8 @@ class DiagnosticReportViewSet(viewsets.ModelViewSet):
         Generate a draft DiagnosticReport for a TestOrder.
         Collects all approved results for the order and links them.
         """
-        from apps.test_catalog.models import TestOrder
         from apps.results.models import TestResult
+        from apps.test_catalog.models import TestOrder
 
         order_id = request.data.get("test_order")
         if not order_id:
@@ -108,9 +113,7 @@ class DiagnosticReportViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        approved_results = TestResult.objects.filter(
-            test_order=order, status=TestResult.STATUS_APPROVED
-        )
+        approved_results = TestResult.objects.filter(test_order=order, status=TestResult.STATUS_APPROVED)
 
         if not approved_results.exists():
             return Response(
@@ -119,9 +122,9 @@ class DiagnosticReportViewSet(viewsets.ModelViewSet):
             )
 
         # Check if a non-cancelled report already exists for this order
-        existing = DiagnosticReport.objects.filter(
-            test_order=order
-        ).exclude(status=DiagnosticReport.STATUS_CANCELLED).first()
+        existing = (
+            DiagnosticReport.objects.filter(test_order=order).exclude(status=DiagnosticReport.STATUS_CANCELLED).first()
+        )
         if existing:
             return Response(
                 {
@@ -187,6 +190,7 @@ class DiagnosticReportViewSet(viewsets.ModelViewSet):
         # Trigger PDF generation asynchronously
         try:
             from apps.reports.tasks import generate_pdf_report_task
+
             generate_pdf_report_task.delay(str(report.id))
         except Exception:
             logger.warning("Could not queue PDF generation for report %s", report.id)
@@ -254,9 +258,7 @@ class DiagnosticReportViewSet(viewsets.ModelViewSet):
         try:
             pdf_file = report.pdf_file.open("rb")
             response = FileResponse(pdf_file, content_type="application/pdf")
-            response["Content-Disposition"] = (
-                f'attachment; filename="{report.report_number}.pdf"'
-            )
+            response["Content-Disposition"] = f'attachment; filename="{report.report_number}.pdf"'
             return response
         except (FileNotFoundError, ValueError) as exc:
             logger.error("PDF file not found for report %s: %s", report.id, exc)
@@ -279,9 +281,7 @@ class DiagnosticReportViewSet(viewsets.ModelViewSet):
             )
 
         try:
-            report = DiagnosticReport.objects.select_related("laboratory", "patient").get(
-                verification_code=code
-            )
+            report = DiagnosticReport.objects.select_related("laboratory", "patient").get(verification_code=code)
         except DiagnosticReport.DoesNotExist:
             return Response(
                 {"success": False, "detail": "No report found with this verification code."},

@@ -2,12 +2,15 @@
 LabTrack Core Permission Classes
 Backend-enforced access control for all API endpoints.
 """
+
 from rest_framework.permissions import BasePermission
+
 from apps.accounts.constants import Role
 
 
 class IsSuperAdmin(BasePermission):
     """Grants access to Super Admins only."""
+
     message = "Super Admin access is required."
 
     def has_permission(self, request, view):
@@ -16,6 +19,7 @@ class IsSuperAdmin(BasePermission):
 
 class IsLabAdmin(BasePermission):
     """Grants access to Laboratory Admins and Super Admins."""
+
     message = "Laboratory Admin access is required."
 
     def has_permission(self, request, view):
@@ -44,9 +48,7 @@ class IsPhlebotomist(BasePermission):
         return bool(
             request.user
             and request.user.is_authenticated
-            and request.user.has_any_role(
-                [Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.PHLEBOTOMIST]
-            )
+            and request.user.has_any_role([Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.PHLEBOTOMIST])
         )
 
 
@@ -57,9 +59,7 @@ class IsLabTechnician(BasePermission):
         return bool(
             request.user
             and request.user.is_authenticated
-            and request.user.has_any_role(
-                [Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.LAB_TECHNICIAN]
-            )
+            and request.user.has_any_role([Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.LAB_TECHNICIAN])
         )
 
 
@@ -70,9 +70,7 @@ class IsPathologist(BasePermission):
         return bool(
             request.user
             and request.user.is_authenticated
-            and request.user.has_any_role(
-                [Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.PATHOLOGIST]
-            )
+            and request.user.has_any_role([Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.PATHOLOGIST])
         )
 
 
@@ -83,9 +81,7 @@ class IsAccountant(BasePermission):
         return bool(
             request.user
             and request.user.is_authenticated
-            and request.user.has_any_role(
-                [Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.ACCOUNTANT]
-            )
+            and request.user.has_any_role([Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.ACCOUNTANT])
         )
 
 
@@ -96,9 +92,7 @@ class IsInventoryManager(BasePermission):
         return bool(
             request.user
             and request.user.is_authenticated
-            and request.user.has_any_role(
-                [Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.INVENTORY_MANAGER]
-            )
+            and request.user.has_any_role([Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.INVENTORY_MANAGER])
         )
 
 
@@ -106,13 +100,12 @@ class IsPatient(BasePermission):
     message = "Patient access is required."
 
     def has_permission(self, request, view):
-        return bool(
-            request.user and request.user.is_authenticated and request.user.has_role(Role.PATIENT)
-        )
+        return bool(request.user and request.user.is_authenticated and request.user.has_role(Role.PATIENT))
 
 
 class IsLabStaff(BasePermission):
     """Any laboratory staff member (not patient)."""
+
     message = "Laboratory staff access is required."
 
     def has_permission(self, request, view):
@@ -126,9 +119,7 @@ class IsLabStaff(BasePermission):
             Role.ACCOUNTANT,
             Role.INVENTORY_MANAGER,
         ]
-        return bool(
-            request.user and request.user.is_authenticated and request.user.has_any_role(staff_roles)
-        )
+        return bool(request.user and request.user.is_authenticated and request.user.has_any_role(staff_roles))
 
 
 class IsLabMember(BasePermission):
@@ -136,6 +127,7 @@ class IsLabMember(BasePermission):
     Checks that the user belongs to the laboratory referenced by the view.
     Views using this permission must implement get_laboratory_id().
     """
+
     message = "You do not have access to this laboratory."
 
     def has_permission(self, request, view):
@@ -153,6 +145,7 @@ class HasPermission(BasePermission):
     """
     Dynamic permission check. Set required_permission on the view.
     """
+
     def has_permission(self, request, view):
         required = getattr(view, "required_permission", None)
         if required is None:
@@ -162,12 +155,15 @@ class HasPermission(BasePermission):
 
 class OwnsPatientRecord(BasePermission):
     """Patients can only access their own records."""
+
     message = "You can only access your own records."
 
     def has_object_permission(self, request, view, obj):
         from apps.accounts.constants import Role
-        if request.user.has_any_role([Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.RECEPTIONIST,
-                                       Role.PATHOLOGIST, Role.LAB_TECHNICIAN]):
+
+        if request.user.has_any_role(
+            [Role.SUPER_ADMIN, Role.LAB_ADMIN, Role.RECEPTIONIST, Role.PATHOLOGIST, Role.LAB_TECHNICIAN]
+        ):
             return True
         if request.user.has_role(Role.PATIENT):
             patient = getattr(obj, "patient", obj)
